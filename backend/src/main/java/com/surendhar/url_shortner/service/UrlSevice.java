@@ -81,30 +81,22 @@ public class UrlSevice {
 	
 	public Url getUrlById(Long id) {
 		User user = getAuthenticatedUser();
-		if (user != null) {
-			return dao.getUrlByIdAndUser(id, user);
+		Url url = user != null ? dao.getUrlByIdAndUser(id, user) : dao.getUrlById(id);
+		if (url == null) {
+			throw new UrlNotFoundException("URL not found");
 		}
-		return dao.getUrlById(id);
+		return url;
 	}
 	
 	public Url updateUrl(Long id, SaveUrlRequest request) {
-		User user = getAuthenticatedUser();
-		Url daourl = (user != null) ? dao.getUrlByIdAndUser(id, user) : dao.getUrlById(id);
-		if (daourl != null) {
-			daourl.setOriginalUrl(request.getOriginalUrl());
-			daourl.setUpdatedAt(LocalDateTime.now());
-			return dao.saveUrl(daourl);
-		}
-		throw new UrlNotFoundException("URL not found with ID: " + id);
+		Url url = getUrlById(id);
+		url.setOriginalUrl(request.getOriginalUrl());
+		url.setUpdatedAt(LocalDateTime.now());
+		return dao.saveUrl(url);
 	}
 	
 	public String deleteUrl(Long id) {
-		User user = getAuthenticatedUser();
-		Url u = (user != null) ? dao.getUrlByIdAndUser(id, user) : dao.getUrlById(id);
-		if (u != null) {
-			return dao.deleteUrl(id);
-		}
-		throw new UrlNotFoundException("URL not found with ID: " + id);
+		return dao.deleteUrl(getUrlById(id));
 	}
 	
 	public Url reDirectUrl(String shortUrl) {
