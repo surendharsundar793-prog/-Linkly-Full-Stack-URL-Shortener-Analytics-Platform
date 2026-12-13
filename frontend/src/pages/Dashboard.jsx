@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import api, { BACKEND_ROOT_URL } from '../services/api';
 import Layout from '../components/Layout';
 import CopyableShortLink from '../components/CopyableShortLink';
+import useSavedUrls from '../hooks/useSavedUrls';
 import useLinkClipboard from '../hooks/useLinkClipboard';
 import '../styles/dashboard.css';
 
@@ -27,11 +28,10 @@ const getDomainName = (url) => {
 };
 
 const Dashboard = () => {
-  const [urls, setUrls] = useState([]);
+  const { urls, setUrls, loading, loadFailed } = useSavedUrls();
   const shortDomainDisplay = BACKEND_ROOT_URL.replace(/^https?:\/\//, '');
   const [originalUrl, setOriginalUrl] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const clipboard = useLinkClipboard();
@@ -55,28 +55,6 @@ const Dashboard = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch URLs from Spring Boot backend on component mount
-  const fetchUrls = async () => {
-    setLoading(true);
-    try {
-      const response = await api.get('/urls');
-      if (response.data && response.data.data) {
-        setUrls(response.data.data);
-      } else {
-        setUrls([]);
-      }
-    } catch (err) {
-      console.error('Failed to fetch URLs:', err);
-      setError('Failed to load recent URLs. Check backend connection.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchUrls();
-  }, []);
-
   // Handle new short URL creation
   const handleCreateUrl = async (e) => {
     e.preventDefault();
@@ -91,7 +69,8 @@ const Dashboard = () => {
     try {
       const response = await api.post('/urls', { originalUrl });
       if (response.data && response.data.data) {
-        setUrls([response.data.data, ...urls]);
+        const created = response.data.data;
+        setUrls((current) => [created, ...current.filter((url) => url.id !== created.id)]);
         setOriginalUrl('');
       }
     } catch (err) {
@@ -133,7 +112,7 @@ const Dashboard = () => {
       });
       if (response.data && response.data.data) {
         const updated = response.data.data;
-        setUrls(urls.map((u) => (u.id === updated.id ? updated : u)));
+        setUrls((current) => current.map((u) => (u.id === updated.id ? updated : u)));
         closeEditModal();
       }
     } catch (err) {
@@ -151,7 +130,7 @@ const Dashboard = () => {
 
     try {
       await api.delete(`/urls/${id}`);
-      setUrls(urls.filter((url) => url.id !== id));
+      setUrls((current) => current.filter((url) => url.id !== id));
     } catch (err) {
       console.error('Error deleting URL:', err);
       alert('Failed to delete URL. Please try again.');
@@ -217,6 +196,8 @@ const Dashboard = () => {
             <div className="spinner"></div>
             <p>Loading your shortened URLs...</p>
           </div>
+        ) : loadFailed && urls.length === 0 ? (
+          <p className="form-error" role="alert">❌ Failed to load recent URLs. Check backend connection.</p>
         ) : filteredUrls.length === 0 ? (
           <div className="empty-state">
             <h3>{searchQuery ? 'No matching links found' : 'No URLs created yet'}</h3>
