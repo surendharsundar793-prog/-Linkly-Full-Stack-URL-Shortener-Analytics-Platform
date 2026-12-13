@@ -1,16 +1,13 @@
 package com.surendhar.url_shortner.dto;
 
+import com.surendhar.url_shortner.validation.HttpUrl;
+
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 
 public class SaveUrlRequest {
 	
 	@NotBlank(message = "Original URL cannot be empty")
-    @Pattern(
-            regexp = "^(https?://).+",
-            message = "Please enter a valid URL"
-    )
-	
+	@HttpUrl
 	private String originalUrl;
 
 	public String getOriginalUrl() {
