@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api, { BACKEND_ROOT_URL } from '../services/api';
 import Layout from '../components/Layout';
 import '../styles/dashboard.css';
@@ -28,8 +28,7 @@ const getDomainName = (url) => {
 const Analytics = () => {
   const [urls, setUrls] = useState([]);
   const shortDomainDisplay = BACKEND_ROOT_URL.replace(/^https?:\/\//, '');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loadStatus, setLoadStatus] = useState('loading');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState(null);
   const [openDropdownId, setOpenDropdownId] = useState(null);
@@ -51,27 +50,24 @@ const Analytics = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch all URLs from Spring Boot backend
-  const fetchUrls = async () => {
-    setLoading(true);
-    try {
-      const response = await api.get('/urls');
-      if (response.data && response.data.data) {
-        setUrls(response.data.data);
-      } else {
-        setUrls([]);
-      }
-    } catch (err) {
-      console.error('Failed to fetch URLs:', err);
-      setError('Failed to load recent URLs. Check backend connection.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchUrls();
-  }, []);
+    if (loadStatus !== 'loading') return;
+
+    const controller = new AbortController();
+    api.get('/urls', { signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setUrls(data?.data ?? []);
+        setLoadStatus('success');
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('Failed to fetch URLs:', err);
+        setLoadStatus('error');
+      });
+
+    return () => controller.abort();
+  }, [loadStatus]);
 
   // Copy Short URL
   const handleCopy = (shortUrl, id) => {
@@ -153,7 +149,6 @@ const Analytics = () => {
   // Sort URLs descending by clickcount
   const sortedByClicks = [...filteredUrls].sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0));
   const mostClickedUrl = sortedByClicks.length > 0 ? sortedByClicks[0] : null;
-  const maxClicks = mostClickedUrl && mostClickedUrl.clickcount ? mostClickedUrl.clickcount : 1;
 
   return (
     <Layout searchQuery={searchQuery} onSearchChange={setSearchQuery}>
@@ -172,19 +167,26 @@ const Analytics = () => {
         </div>
       </section>
 
-      {loading ? (
+      {loadStatus === 'loading' ? (
         <section className="table-card">
           <div className="loading-state">
             <div className="spinner"></div>
             <p>Calculating link analytics...</p>
           </div>
         </section>
-      ) : error ? (
+      ) : loadStatus === 'error' ? (
         <section className="table-card">
           <div className="empty-state">
             <h3>Error loading analytics</h3>
-            <p>{error}</p>
-            <button onClick={fetchUrls} className="create-bitly-btn" style={{ margin: '16px auto 0' }}>Retry</button>
+            <p>Failed to load recent URLs. Check backend connection.</p>
+            <button
+              type="button"
+              onClick={() => setLoadStatus('loading')}
+              className="create-bitly-btn"
+              style={{ margin: '16px auto 0' }}
+            >
+              Retry
+            </button>
           </div>
         </section>
       ) : urls.length === 0 ? (
@@ -279,7 +281,6 @@ const Analytics = () => {
 
             <div className="links-card-list">
               {sortedByClicks.map((urlItem) => {
-                const percentage = Math.min(100, Math.round(((urlItem.clickcount || 0) / maxClicks) * 100));
                 const isOpen = openDropdownId === urlItem.id;
                 const domainName = getDomainName(urlItem.originalUrl);
                 const creatorName = urlItem.user?.name || urlItem.userName || urlItem.creator || localStorage.getItem('userName') || 'Surendhar';
