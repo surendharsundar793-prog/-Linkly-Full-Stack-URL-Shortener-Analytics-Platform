@@ -746,6 +746,7 @@
 }
 
 .link-card-short-url {
+  overflow-wrap: anywhere;
   font-size: 15px;
   font-weight: 700;
   color: #1a56db;
@@ -757,22 +758,63 @@
 }
 
 .link-card-copy-icon {
-  background: none;
-  border: none;
-  font-size: 14px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  color: #1a56db;
-  padding: 2px 6px;
-  border-radius: 4px;
+  color: #184fbd;
+  padding: 6px 12px;
+  min-height: 34px;
+  border-radius: 7px;
   transition: background-color 0.2s ease;
 }
 
-.link-card-copy-icon:hover {
-  background-color: #eff6ff;
+.link-card-copy-icon:hover:not(:disabled) {
+  background-color: #dbeafe;
+}
+
+.link-card-copy-icon:disabled {
+  color: #475569;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  cursor: wait;
 }
 
 .link-card-copy-icon.copied {
-  color: #10b981;
+  color: #166534;
+  background: #dcfce7;
+  border-color: #bbf7d0;
+}
+
+.link-copy-fallback {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 8px;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.link-copy-fallback input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  font-size: 16px;
+  color: #0f172a;
+}
+
+@media (max-width: 768px) {
+  .link-card-copy-icon {
+    min-height: 44px;
+  }
 }
 
 .link-card-original-url {

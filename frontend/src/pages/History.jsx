@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api, { BACKEND_ROOT_URL } from '../services/api';
 import Layout from '../components/Layout';
+import CopyableShortLink from '../components/CopyableShortLink';
+import useLinkClipboard from '../hooks/useLinkClipboard';
 import '../styles/dashboard.css';
 import '../styles/history.css';
 
@@ -52,7 +54,7 @@ const History = () => {
   const itemsPerPage = 8;
 
   // Visual feedback & dropdown state
-  const [copiedId, setCopiedId] = useState(null);
+  const clipboard = useLinkClipboard();
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const [shownUrlId, setShownUrlId] = useState(null);
 
@@ -150,14 +152,6 @@ const History = () => {
     } finally {
       setUpdating(false);
     }
-  };
-
-  // Copy Short URL to Clipboard
-  const handleCopy = (shortUrl, id) => {
-    const fullRedirectUrl = `${BACKEND_ROOT_URL}/${shortUrl}`;
-    navigator.clipboard.writeText(fullRedirectUrl);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
   };
 
   // Delete URL
@@ -372,24 +366,7 @@ const History = () => {
                     </div>
 
                     {/* Clean Short Link Row */}
-                    <div className="link-card-short-row">
-                      <a
-                        href={`${BACKEND_ROOT_URL}/${urlItem.shortUrl}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="link-card-short-url"
-                      >
-                        {shortDomainDisplay}/{urlItem.shortUrl}
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(urlItem.shortUrl, urlItem.id)}
-                        className={`link-card-copy-icon ${copiedId === urlItem.id ? 'copied' : ''}`}
-                        title="Copy short link"
-                      >
-                        {copiedId === urlItem.id ? '✓' : '📋'}
-                      </button>
-                    </div>
+                    <CopyableShortLink shortUrl={urlItem.shortUrl} clipboard={clipboard} />
 
                     {/* Original URL Line (Shown only when toggled via three dots Show URL option) */}
                     {isUrlShown && (
