@@ -1,0 +1,158 @@
+.create-link-page {
+  max-width: 720px;
+  margin: 12px auto;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.create-link-page a {
+  text-decoration: none;
+  color: #184fbd;
+  font-weight: 600;
+}
+
+.create-link-page a:hover {
+  text-decoration: underline;
+}
+
+.create-link-page .create-link-back {
+  display: inline-block;
+  color: #475569;
+  margin-bottom: 18px;
+}
+
+.create-link-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: clamp(20px, 4vw, 36px);
+  background: white;
+  box-shadow: 0 6px 24px rgb(15 23 42 / 5%);
+}
+
+.create-link-heading,
+.create-link-actions,
+.create-link-output,
+.create-link-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.create-link-heading h1 {
+  font-size: clamp(21px, 3vw, 26px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.create-link-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #1a56db;
+  background: #eff6ff;
+}
+
+.create-link-icon.ready {
+  background: #dcfce7;
+  color: #147247;
+  font-size: 24px;
+}
+
+.create-link-card .url-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.create-link-card p {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #52637a;
+}
+
+.create-link-card .create-link-error {
+  color: #b42318;
+}
+
+.create-link-preview {
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 12px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 600;
+}
+
+.create-link-code {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #e4edff;
+  color: #234fa6;
+  font-size: 12px;
+}
+
+.create-link-output {
+  margin-bottom: 10px;
+}
+
+.create-link-destination {
+  color: #475569;
+}
+
+.create-link-actions {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 24px;
+  justify-content: space-between;
+}
+
+.create-link-secondary {
+  padding: 11px 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: white;
+  color: #184fbd;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.create-link-secondary:hover {
+  background: #eff6ff;
+}
+
+.create-link-card button {
+  min-height: 44px;
+}
+
+@media (max-width: 768px) {
+  .create-link-card {
+    gap: 22px;
+  }
+
+  .create-link-actions,
+  .create-link-output {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .create-link-actions {
+    flex-direction: column-reverse;
+    text-align: center;
+    padding-top: 20px;
+  }
+
+  .create-link-actions a {
+    padding: 8px;
+  }
+}

@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import '../styles/dashboard.css';
 
-const Layout = ({ children, searchQuery = '', onSearchChange = null }) => {
+const Layout = ({ children, searchQuery = '', onSearchChange, onCreateNew }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const path = location.pathname.toLowerCase();
@@ -30,6 +30,12 @@ const Layout = ({ children, searchQuery = '', onSearchChange = null }) => {
     navigate('/login');
   };
 
+  const handleCreateNew = () => {
+    setIsMobileMenuOpen(false);
+    if (onCreateNew) onCreateNew();
+    else navigate('/createurl');
+  };
+
   return (
     <div className="dashboard-container">
       {/* Top Header Navbar */}
@@ -55,18 +61,20 @@ const Layout = ({ children, searchQuery = '', onSearchChange = null }) => {
         </div>
 
         <div className="header-right-area">
-          <div className="header-search-wrapper">
-            <span className="search-icon">🔍</span>
-            <input
-              type="text"
-              placeholder="Search.."
-              value={searchQuery}
-              onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-              className="header-search-input"
-            />
-          </div>
+          {onSearchChange && (
+            <div className="header-search-wrapper">
+              <span className="search-icon">🔍</span>
+              <input
+                type="text"
+                placeholder="Search.."
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                className="header-search-input"
+              />
+            </div>
+          )}
 
-          <div className="header-right" style={{ position: 'relative' }}>
+          <div className="header-right" style={{ position: 'relative', marginLeft: onSearchChange ? undefined : 'auto' }}>
             <div
               onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
               className="user-profile-badge"
@@ -143,14 +151,7 @@ const Layout = ({ children, searchQuery = '', onSearchChange = null }) => {
           <div className="mobile-dropdown-overlay" onClick={() => setIsMobileMenuOpen(false)} />
           <div className="mobile-dropdown-menu">
             <button
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                if (path !== '/dashboard') {
-                  navigate('/dashboard');
-                } else {
-                  document.getElementById('url-input-field')?.focus();
-                }
-              }}
+              onClick={handleCreateNew}
               className="sidebar-create-btn"
               style={{ marginBottom: '16px' }}
             >
@@ -205,13 +206,8 @@ const Layout = ({ children, searchQuery = '', onSearchChange = null }) => {
           </button>
 
           <button
-            onClick={() => {
-              if (path !== '/dashboard') {
-                navigate('/dashboard');
-              } else {
-                document.getElementById('url-input-field')?.focus();
-              }
-            }}
+            onClick={handleCreateNew}
+            aria-label="Create new short link"
             className="sidebar-create-btn"
             title="Create new short link"
           >

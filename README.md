@@ -1,6 +1,6 @@
 # 🔗 Linkly — Full-Stack URL Shortener & Analytics Platform (Monorepo)
 
-A modern, full-stack web application organized as a clean **Monorepo** (`frontend/` + `backend/`) for shortening, branding, and tracking URLs with real-time click analytics and secure stateless JWT authentication.
+Linkly shortens URLs and tracks clicks. This monorepo contains the React frontend (`frontend/`) and the Spring Boot API (`backend/`).
 
 ---
 
@@ -22,7 +22,7 @@ url-shortener-platform/
 
 ## ✨ Key Features
 
-* **✂️ URL Shortening & Custom Aliases:** Transform long web addresses into concise, shareable short URLs with custom branding (`/createurl`).
+* **✂️ URL shortening** — Select **Create new** or visit `/createurl` to shorten an HTTP or HTTPS address. Linkly generates the short code. You can copy the link, open it, or find it later under **Links**.
 * **📊 Click Analytics & Chronological History:** Track performance metrics, click counts, and detailed history (`/analytics`, `/history`).
 * **🔐 Stateless Security:** Enterprise-grade JSON Web Token (JWT) registration and authentication (`/login`, `/register`).
 * **📧 Tokenized Password Recovery:** Secure recovery workflow via Gmail SMTP with 5-minute expiring UUID tokens (`/forgot-password`, `/reset-password`).
@@ -58,7 +58,7 @@ url-shortener-platform/
 | `/forgot-password`| `ForgotPassword.jsx` | Public | Submit email to receive password reset link |
 | `/reset-password` | `ResetPassword.jsx` | Public | Submit new password using email recovery token |
 | `/dashboard` | `Dashboard.jsx` | Protected | Main user overview area |
-| `/createurl` | `CreateUrl.jsx` | Protected | Form to shorten and customize new links |
+| `/createurl` | `CreateUrl.jsx` | Protected | Create, copy and open a short link |
 | `/history` | `History.jsx` | Protected | View past shortened links and click counts |
 | `/analytics` | `Analytics.jsx` | Protected | Detailed tracking charts and metrics |
 | `/profile` | `Profile.jsx` | Protected | User account management |
