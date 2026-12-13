@@ -24,6 +24,8 @@ public class Url {
 	private String originalUrl;
 	@Column(nullable = false, unique = true, length = 10)
 	private String shortUrl;
+	// Only incrementClickCount writes this field after insert. Edits can carry a stale count.
+	@Column(updatable = false)
 	private Long clickcount = 0L;
 	
 	@CreationTimestamp
