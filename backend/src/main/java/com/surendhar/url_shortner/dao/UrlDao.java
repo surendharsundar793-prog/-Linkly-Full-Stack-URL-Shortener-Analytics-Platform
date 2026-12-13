@@ -1,9 +1,11 @@
 package com.surendhar.url_shortner.dao;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.surendhar.url_shortner.entity.Url;
 import com.surendhar.url_shortner.entity.User;
@@ -60,14 +62,12 @@ public class UrlDao {
 		return ur.findByShortUrl(shortUrl).orElse(null);
 	}
 	
+	@Transactional
 	public Url redirectUrl(String shortUrl) {
-
-	    Url url = ur.findByShortUrl(shortUrl)
-	            .orElseThrow(() -> new UrlNotFoundException("Short URL not found"));
-
-	    url.setClickcount(url.getClickcount() + 1);
-	    url.setUpdatedAt(java.time.LocalDateTime.now());
-
-	    return ur.save(url);
+		if (ur.incrementClickCount(shortUrl, LocalDateTime.now()) == 0) {
+			throw new UrlNotFoundException("Short URL not found");
+		}
+		// The update holds the row lock until we have read the destination.
+		return ur.findByShortUrl(shortUrl).orElseThrow();
 	}
 }
