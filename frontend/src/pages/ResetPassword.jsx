@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import '../styles/resetPassword.css';
@@ -15,33 +15,25 @@ const ResetPassword = () => {
 
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState('');
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        if (!token) {
-            setError('❌ Missing or invalid password reset token in URL.');
-        }
-    }, [token]);
+    const [submitError, setSubmitError] = useState('');
+    const error = token ? submitError : '❌ Missing or invalid password reset token in URL.';
 
     const passwordsMatch = newPassword && confirmPassword && newPassword === confirmPassword;
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError('');
+        setSubmitError('');
         setMessage('');
 
-        if (!token) {
-            setError('❌ Missing or invalid password reset token.');
-            return;
-        }
+        if (!token) return;
 
         if (newPassword.length < 6) {
-            setError('New password must be at least 6 characters long.');
+            setSubmitError('New password must be at least 6 characters long.');
             return;
         }
 
         if (newPassword !== confirmPassword) {
-            setError('Passwords do not match. Please check again.');
+            setSubmitError('Passwords do not match. Please check again.');
             return;
         }
 
@@ -56,7 +48,7 @@ const ResetPassword = () => {
                 navigate('/login');
             }, 3000);
         } catch (err) {
-            setError(
+            setSubmitError(
                 err.response?.data?.message || '❌ Could not reset password. The link may have expired.'
             );
         } finally {

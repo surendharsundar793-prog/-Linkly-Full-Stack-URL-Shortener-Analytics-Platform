@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import api, { BACKEND_ROOT_URL } from '../services/api';
 import Layout from '../components/Layout';
 import CopyableShortLink from '../components/CopyableShortLink';
+import useSavedUrls from '../hooks/useSavedUrls';
 import useLinkClipboard from '../hooks/useLinkClipboard';
 import '../styles/dashboard.css';
 import '../styles/history.css';
@@ -28,10 +29,8 @@ const getDomainName = (url) => {
 };
 
 const History = () => {
-  const [urls, setUrls] = useState([]);
+  const { urls, setUrls, loading, loadFailed } = useSavedUrls();
   const shortDomainDisplay = BACKEND_ROOT_URL.replace(/^https?:\/\//, '');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   // Search & Status Filter state (Replacing sort option with Show: Active / Hidden)
   const [searchQuery, setSearchQuery] = useState('');
@@ -50,7 +49,7 @@ const History = () => {
   });
 
   // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
+  const [requestedPage, setRequestedPage] = useState(1);
   const itemsPerPage = 8;
 
   // Visual feedback & dropdown state
@@ -76,28 +75,6 @@ const History = () => {
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Fetch all URLs from Spring Boot backend
-  const fetchUrls = async () => {
-    setLoading(true);
-    try {
-      const response = await api.get('/urls');
-      if (response.data && response.data.data) {
-        setUrls(response.data.data);
-      } else {
-        setUrls([]);
-      }
-    } catch (err) {
-      console.error('Failed to fetch history URLs:', err);
-      setError('Could not load history. Please verify backend connection.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchUrls();
   }, []);
 
   // Toggle Hide / Unhide state for a link ID
@@ -142,7 +119,7 @@ const History = () => {
       });
       if (response.data && response.data.data) {
         const updated = response.data.data;
-        setUrls(urls.map((u) => (u.id === updated.id ? updated : u)));
+        setUrls((current) => current.map((u) => (u.id === updated.id ? updated : u)));
         closeEditModal();
       }
     } catch (err) {
@@ -160,7 +137,7 @@ const History = () => {
 
     try {
       await api.delete(`/urls/${id}`);
-      setUrls(urls.filter((url) => url.id !== id));
+      setUrls((current) => current.filter((url) => url.id !== id));
       if (hiddenIds.includes(id)) {
         const remainingHidden = hiddenIds.filter((itemId) => itemId !== id);
         setHiddenIds(remainingHidden);
@@ -172,7 +149,6 @@ const History = () => {
     }
   };
 
-  // Helper to format creation date
   // Filter URLs based on Search Query AND Active/Hidden Status
   const filteredUrls = urls.filter((url) => {
     const q = searchQuery.toLowerCase();
@@ -191,20 +167,28 @@ const History = () => {
     return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
   });
 
-  // Pagination calculation
+  // Hiding or deleting the last row can remove the current page.
+  const totalPages = Math.ceil(sortedUrls.length / itemsPerPage);
+  const currentPage = Math.min(requestedPage, Math.max(1, totalPages));
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = sortedUrls.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(sortedUrls.length / itemsPerPage);
 
-  const paginate = (pageNumber) => setCurrentPage(pageNumber);
+  const handleSearchChange = (query) => {
+    setSearchQuery(query);
+    setRequestedPage(1);
+  };
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, filterStatus]);
+  const handleFilterChange = (status) => {
+    if (status !== filterStatus) {
+      setFilterStatus(status);
+      setRequestedPage(1);
+    }
+    setIsDropdownOpen(false);
+  };
 
   return (
-    <Layout searchQuery={searchQuery} onSearchChange={setSearchQuery}>
+    <Layout searchQuery={searchQuery} onSearchChange={handleSearchChange}>
       {/* Title & Stats Card */}
       <section className="bitly-create-card" style={{ padding: '24px' }}>
         <div className="bitly-card-header" style={{ marginBottom: 0 }}>
@@ -240,20 +224,14 @@ const History = () => {
             {isDropdownOpen && (
               <div className="filter-dropdown-menu">
                 <div
-                  onClick={() => {
-                    setFilterStatus('Active');
-                    setIsDropdownOpen(false);
-                  }}
+                  onClick={() => handleFilterChange('Active')}
                   className={`filter-dropdown-item ${filterStatus === 'Active' ? 'selected' : ''}`}
                 >
                   <span>Active</span>
                   {filterStatus === 'Active' && <span className="filter-checkmark">✓</span>}
                 </div>
                 <div
-                  onClick={() => {
-                    setFilterStatus('Hidden');
-                    setIsDropdownOpen(false);
-                  }}
+                  onClick={() => handleFilterChange('Hidden')}
                   className={`filter-dropdown-item ${filterStatus === 'Hidden' ? 'selected' : ''}`}
                 >
                   <span>Hidden</span>
@@ -264,13 +242,13 @@ const History = () => {
           </div>
         </div>
 
-        {error && <p className="form-error" style={{ marginBottom: '16px' }}>❌ {error}</p>}
-
         {loading ? (
           <div className="loading-state">
             <div className="spinner"></div>
             <p>Loading your link history...</p>
           </div>
+        ) : loadFailed ? (
+          <p className="form-error" role="alert">❌ Could not load history. Please verify backend connection.</p>
         ) : sortedUrls.length === 0 ? (
           <div className="empty-state">
             <h3>No {filterStatus.toLowerCase()} links found</h3>
@@ -398,7 +376,7 @@ const History = () => {
                 </span>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <button
-                    onClick={() => paginate(currentPage - 1)}
+                    onClick={() => setRequestedPage(currentPage - 1)}
                     disabled={currentPage === 1}
                     className="copy-btn"
                     style={{ padding: '6px 14px' }}
@@ -408,7 +386,7 @@ const History = () => {
                   {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
                     <button
                       key={number}
-                      onClick={() => paginate(number)}
+                      onClick={() => setRequestedPage(number)}
                       style={{
                         padding: '6px 12px',
                         borderRadius: '6px',
@@ -424,7 +402,7 @@ const History = () => {
                     </button>
                   ))}
                   <button
-                    onClick={() => paginate(currentPage + 1)}
+                    onClick={() => setRequestedPage(currentPage + 1)}
                     disabled={currentPage === totalPages}
                     className="copy-btn"
                     style={{ padding: '6px 14px' }}
