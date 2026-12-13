@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api, { BACKEND_ROOT_URL } from '../services/api';
 import Layout from '../components/Layout';
+import CopyableShortLink from '../components/CopyableShortLink';
+import useLinkClipboard from '../hooks/useLinkClipboard';
 import '../styles/dashboard.css';
 
 // Helper to format creation date globally
@@ -32,7 +34,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [copiedId, setCopiedId] = useState(null);
+  const clipboard = useLinkClipboard();
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const [shownUrlId, setShownUrlId] = useState(null);
 
@@ -141,14 +143,6 @@ const Dashboard = () => {
     } finally {
       setUpdating(false);
     }
-  };
-
-  // Copy Clean Bitly-style Short URL to Clipboard
-  const handleCopy = (shortUrl, id) => {
-    const cleanRedirectUrl = `${BACKEND_ROOT_URL}/${shortUrl}`;
-    navigator.clipboard.writeText(cleanRedirectUrl);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
   };
 
   // Delete URL
@@ -304,24 +298,7 @@ const Dashboard = () => {
                   </div>
 
                   {/* Clean Short Link Row */}
-                  <div className="link-card-short-row">
-                    <a
-                      href={`${BACKEND_ROOT_URL}/${urlItem.shortUrl}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="link-card-short-url"
-                    >
-                      {shortDomainDisplay}/{urlItem.shortUrl}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(urlItem.shortUrl, urlItem.id)}
-                      className={`link-card-copy-icon ${copiedId === urlItem.id ? 'copied' : ''}`}
-                      title="Copy short link"
-                    >
-                      {copiedId === urlItem.id ? '✓' : '📋'}
-                    </button>
-                  </div>
+                  <CopyableShortLink shortUrl={urlItem.shortUrl} clipboard={clipboard} />
 
                   {/* Original URL Line (Shown only when toggled via three dots Show URL option) */}
                   {isUrlShown && (

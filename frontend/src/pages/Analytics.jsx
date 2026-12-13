@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import api, { BACKEND_ROOT_URL } from '../services/api';
 import Layout from '../components/Layout';
+import CopyableShortLink from '../components/CopyableShortLink';
+import useLinkClipboard from '../hooks/useLinkClipboard';
 import '../styles/dashboard.css';
 import '../styles/analytics.css';
 
@@ -30,7 +32,7 @@ const Analytics = () => {
   const shortDomainDisplay = BACKEND_ROOT_URL.replace(/^https?:\/\//, '');
   const [loadStatus, setLoadStatus] = useState('loading');
   const [searchQuery, setSearchQuery] = useState('');
-  const [copiedId, setCopiedId] = useState(null);
+  const clipboard = useLinkClipboard();
   const [openDropdownId, setOpenDropdownId] = useState(null);
 
   // Edit/Update Modal state
@@ -68,14 +70,6 @@ const Analytics = () => {
 
     return () => controller.abort();
   }, [loadStatus]);
-
-  // Copy Short URL
-  const handleCopy = (shortUrl, id) => {
-    const cleanRedirectUrl = `${BACKEND_ROOT_URL}/${shortUrl}`;
-    navigator.clipboard.writeText(cleanRedirectUrl);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
 
   // Open Edit Modal
   const openEditModal = (urlItem) => {
@@ -340,24 +334,7 @@ const Analytics = () => {
                     </div>
 
                     {/* Clean Short Link Row */}
-                    <div className="link-card-short-row">
-                      <a
-                        href={`${BACKEND_ROOT_URL}/${urlItem.shortUrl}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="link-card-short-url"
-                      >
-                        {shortDomainDisplay}/{urlItem.shortUrl}
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(urlItem.shortUrl, urlItem.id)}
-                        className={`link-card-copy-icon ${copiedId === urlItem.id ? 'copied' : ''}`}
-                        title="Copy short link"
-                      >
-                        {copiedId === urlItem.id ? '✓' : '📋'}
-                      </button>
-                    </div>
+                    <CopyableShortLink shortUrl={urlItem.shortUrl} clipboard={clipboard} />
 
                     {/* Created By User Line */}
                     <div className="link-card-original-url" style={{ color: '#475569', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
