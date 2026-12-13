@@ -47,13 +47,9 @@ public class UrlDao {
 		 throw new UrlNotFoundException("URL not found with ID: " + id);
 	}
 	
-	public String deleteUrl(Long id) {
-		Url u = ur.findById(id).orElse(null);
-		if(u != null) {
-			ur.delete(u);
-			return "URL Deleted Successfully";
-		}
-		throw new UrlNotFoundException("URL not found with ID: " + id);
+	public String deleteUrl(Url url) {
+		ur.delete(url);
+		return "URL Deleted Successfully";
 	}
 	
 	public boolean existsByShortUrl(String shortUrl) {
