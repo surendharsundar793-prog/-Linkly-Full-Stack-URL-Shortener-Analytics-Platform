@@ -1,279 +1,131 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import {
+  ChartNoAxesColumn, LayoutDashboard, Link2, LogOut, Menu, PanelLeftClose,
+  PanelLeftOpen, Plus, Settings, X,
+} from 'lucide-react';
+import { AccountMenu, ActivityMenu, LinkSearch } from './HeaderControls';
+import IconButton from './IconButton';
+import '@fontsource-variable/inter';
+import '../styles/layout.css';
 import '../styles/dashboard.css';
 
-const Layout = ({ children, searchQuery = '', onSearchChange, onCreateNew }) => {
-  const location = useLocation();
+const workspace = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/history', label: 'Links', icon: Link2 },
+  { to: '/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
+];
+const settings = { to: '/profile', label: 'Settings', icon: Settings };
+
+function Brand({ onClick }) {
+  return (
+    <Link to="/dashboard" className="shell-brand" aria-label="Linkly home" onClick={onClick}>
+      <img src="/favicon.svg" width="38" height="38" alt="" />
+      <span>Linkly</span>
+    </Link>
+  );
+}
+
+function Sidebar({ collapsed, onClose, onCreate, onLogout }) {
+  const navItem = ({ to, label, icon: Icon }) => (
+    <NavLink key={to} to={to} onClick={onClose} className="shell-link"
+      title={collapsed ? label : undefined} aria-label={label}>
+      <Icon aria-hidden="true" />
+      <span>{label}</span>
+    </NavLink>
+  );
+
+  return (
+    <div className="shell-sidebar" data-collapsed={collapsed}>
+      <div className="shell-brand-row">
+        <Brand onClick={onClose} />
+        {onClose && <IconButton label="Close navigation" icon={X} onClick={onClose} />}
+      </div>
+      <button type="button" className="shell-create" aria-label="Create new short link"
+        title={onClose ? undefined : 'Create new short link'} onClick={onCreate}>
+        <Plus aria-hidden="true" />
+        <span>Create link</span>
+      </button>
+      <nav aria-label="Workspace">
+        <div className="shell-section-label" aria-hidden="true">Workspace</div>
+        {workspace.map(navItem)}
+      </nav>
+      <div className="shell-sidebar-footer">
+        {navItem(settings)}
+        <button type="button" className="shell-link shell-logout" aria-label="Log out"
+          title={collapsed ? 'Log out' : undefined} onClick={onLogout}>
+          <LogOut aria-hidden="true" />
+          <span>Log out</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function Layout({ children, searchQuery = '', onSearchChange, onCreateNew }) {
   const navigate = useNavigate();
-  const path = location.pathname.toLowerCase();
+  const { pathname } = useLocation();
+  const path = pathname.toLowerCase().replace(/\/$/, '');
+  const current = [...workspace, settings].find(({ to }) => to === path);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebarCollapsed') === 'true');
+  const drawer = useRef(null);
+  const closeDrawer = () => drawer.current.close();
 
-  const userName = localStorage.getItem('userName') || 'Surendhar';
-  const userInitial = userName.charAt(0).toUpperCase();
-  const userEmail = localStorage.getItem('userEmail') || 'surendharsundar793@gmail.com';
-
-  const [isCollapsed, setIsCollapsed] = useState(() => {
-    return localStorage.getItem('sidebarCollapsed') === 'true';
-  });
-
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 768px)');
+    mobile.addEventListener('change', closeDrawer);
+    return () => mobile.removeEventListener('change', closeDrawer);
+  }, []);
 
   const toggleSidebar = () => {
-    const nextState = !isCollapsed;
-    setIsCollapsed(nextState);
-    localStorage.setItem('sidebarCollapsed', nextState.toString());
+    localStorage.setItem('sidebarCollapsed', String(!collapsed));
+    setCollapsed(!collapsed);
   };
 
-  const handleLogout = (e) => {
-    if (e) e.preventDefault();
-    localStorage.clear();
-    navigate('/login');
-  };
-
-  const handleCreateNew = () => {
-    setIsMobileMenuOpen(false);
+  const onCreate = () => {
+    closeDrawer();
     if (onCreateNew) onCreateNew();
     else navigate('/createurl');
   };
 
+  const onLogout = () => {
+    localStorage.clear();
+    navigate('/login');
+  };
+
   return (
-    <div className="dashboard-container">
-      {/* Top Header Navbar */}
-      <header className="dashboard-header">
-        <div className={`brand-section ${isCollapsed ? 'collapsed' : ''}`}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {/* 1. Menubar Dropdown Button beside Logo (Visible ONLY on Mobile/Tablet <= 768px) */}
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="mobile-menubar-btn"
-              title="Toggle Navigation Menu"
-            >
-              ☰
-            </button>
+    <div className="dashboard-container" data-collapsed={collapsed}>
+      <a href="#main-content" className="shell-skip">Skip to content</a>
+      <aside className="shell-rail">
+        <Sidebar collapsed={collapsed} onCreate={onCreate} onLogout={onLogout} />
+      </aside>
+      <dialog ref={drawer} aria-label="Navigation" className="shell-drawer"
+        onClick={(event) => { if (event.target === event.currentTarget) closeDrawer(); }}>
+        <Sidebar onClose={closeDrawer} onCreate={onCreate} onLogout={onLogout} />
+      </dialog>
 
-            {/* 2. Logo */}
-            <Link to="/dashboard" className="bitly-logo-icon" title="Linkly">
-              <img src="/favicon.svg" alt="Linkly Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-            </Link>
-            {!isCollapsed && <Link to="/dashboard" className="brand-logo-text">Linkly</Link>}
+      <div className="shell-page">
+        <header className="shell-header">
+          <div className="shell-heading">
+            <IconButton label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              icon={collapsed ? PanelLeftOpen : PanelLeftClose} onClick={toggleSidebar}
+              aria-expanded={!collapsed} />
+            <span>{current?.label ?? 'Create link'}</span>
           </div>
-        </div>
-
-        <div className="header-right-area">
-          {onSearchChange && (
-            <div className="header-search-wrapper">
-              <span className="search-icon">🔍</span>
-              <input
-                type="text"
-                placeholder="Search.."
-                value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
-                className="header-search-input"
-              />
-            </div>
-          )}
-
-          <div className="header-right" style={{ position: 'relative', marginLeft: onSearchChange ? undefined : 'auto' }}>
-            <div
-              onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-              className="user-profile-badge"
-              title="Account Options"
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="user-avatar">{userInitial}</div>
-              <span className="user-name-text">{userName}</span>
-              <span style={{ fontSize: '11px', color: '#64748b', marginLeft: '2px' }}>▼</span>
-            </div>
-
-            {/* Profile Dropdown Menu */}
-            {isProfileDropdownOpen && (
-              <>
-                <div
-                  className="profile-dropdown-backdrop"
-                  onClick={() => setIsProfileDropdownOpen(false)}
-                />
-                <div className="profile-user-dropdown">
-                  <div className="profile-dropdown-header">
-                    <div className="user-avatar" style={{ width: '38px', height: '38px', fontSize: '16px', flexShrink: 0 }}>
-                      {userInitial}
-                    </div>
-                    <div style={{ overflow: 'hidden' }}>
-                      <div style={{ fontWeight: 700, fontSize: '14px', color: '#0f172a', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
-                        {userName}
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
-                        {userEmail}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="profile-dropdown-divider" />
-
-                  {/* Logout option in profile dropdown: ONLY visible on Mobile Responsive (<= 768px) where sidebar is hidden */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      setIsProfileDropdownOpen(false);
-                      handleLogout(e);
-                    }}
-                    className="profile-dropdown-item logout-item mobile-only-item"
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                        <polyline points="16 17 21 12 16 7"></polyline>
-                        <line x1="21" y1="12" x2="9" y2="12"></line>
-                      </svg>
-                    </span>{' '}
-                    Logout
-                  </button>
-
-                  <div className="profile-dropdown-divider mobile-only-item" />
-
-                  <Link
-                    to="/profile"
-                    onClick={() => setIsProfileDropdownOpen(false)}
-                    className="profile-dropdown-item"
-                  >
-                    <span>⚙️</span> Profile Settings
-                  </Link>
-                </div>
-              </>
-            )}
+          <div className="shell-mobile-brand">
+            <IconButton label="Toggle Navigation Menu" icon={Menu} aria-haspopup="dialog"
+              onClick={() => drawer.current.showModal()} />
+            <Brand />
           </div>
-        </div>
-      </header>
+          {onSearchChange && <LinkSearch value={searchQuery} onChange={onSearchChange} />}
+          <ActivityMenu />
+          <AccountMenu onLogout={onLogout} />
+        </header>
 
-      {/* Mobile Menubar Dropdown Menu (Slide-out directly below header - ONLY on Mobile/Tablet <= 768px) */}
-      {isMobileMenuOpen && (
-        <>
-          <div className="mobile-dropdown-overlay" onClick={() => setIsMobileMenuOpen(false)} />
-          <div className="mobile-dropdown-menu">
-            <button
-              onClick={handleCreateNew}
-              className="sidebar-create-btn"
-              style={{ marginBottom: '16px' }}
-            >
-              + Create new
-            </button>
-
-            <nav className="mobile-nav-list">
-              <Link
-                to="/dashboard"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`sidebar-link ${path === '/dashboard' ? 'active' : ''}`}
-              >
-                <span>🏠</span> Home
-              </Link>
-              <Link
-                to="/history"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`sidebar-link ${path === '/history' ? 'active' : ''}`}
-              >
-                <span>🔗</span> Links
-              </Link>
-              <Link
-                to="/analytics"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`sidebar-link ${path === '/analytics' ? 'active' : ''}`}
-              >
-                <span>📊</span> Analytics
-              </Link>
-              <Link
-                to="/profile"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`sidebar-link ${path === '/profile' ? 'active' : ''}`}
-              >
-                <span>⚙️</span>Profile Settings
-              </Link>
-            </nav>
-          </div>
-        </>
-      )}
-
-      {/* Body Layout: Left Sidebar (Desktop ONLY > 768px) + Main Area */}
-      <div className="dashboard-body">
-        {/* Left Sidebar (Desktop Only) */}
-        <aside className={`dashboard-sidebar ${isCollapsed ? 'collapsed' : ''}`} style={{ position: 'relative' }}>
-          {/* Circular Toggle Button positioned exactly on the vertical dividing border line */}
-          <button
-            onClick={toggleSidebar}
-            className="sidebar-toggle-btn desktop-only-btn"
-            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-          >
-            {isCollapsed ? '›' : '‹'}
-          </button>
-
-          <button
-            onClick={handleCreateNew}
-            aria-label="Create new short link"
-            className="sidebar-create-btn"
-            title="Create new short link"
-          >
-            {isCollapsed ? '+' : 'Create new'}
-          </button>
-
-          <div className="sidebar-divider" />
-
-          <nav className="sidebar-nav">
-            <Link
-              to="/dashboard"
-              className={`sidebar-link ${path === '/dashboard' ? 'active' : ''}`}
-              title="Home"
-            >
-              <span>🏠</span> {!isCollapsed && 'Home'}
-            </Link>
-            <Link
-              to="/history"
-              className={`sidebar-link ${path === '/history' ? 'active' : ''}`}
-              title="Links"
-            >
-              <span>🔗</span> {!isCollapsed && 'Links'}
-            </Link>
-            <Link
-              to="/analytics"
-              className={`sidebar-link ${path === '/analytics' ? 'active' : ''}`}
-              title="Analytics"
-            >
-              <span>📊</span> {!isCollapsed && 'Analytics'}
-            </Link>
-            <Link
-              to="/profile"
-              className={`sidebar-link ${path === '/profile' ? 'active' : ''}`}
-              title="Settings"
-            >
-              <span>⚙️</span> {!isCollapsed && 'Settings'}
-            </Link>
-          </nav>
-
-          {/* Desktop Logout Button at the bottom of the left sidebar */}
-          <a
-            href="#logout"
-            onClick={handleLogout}
-            className="sidebar-logout"
-            title="Logout"
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-              </svg>
-            </span>{' '}
-            {!isCollapsed && 'Logout'}
-          </a>
-        </aside>
-
-        {/* Main Content Area - Expands cleanly when sidebar collapses or on mobile */}
-        <main className={`dashboard-main ${isCollapsed ? 'collapsed' : ''}`}>
-          <div className="dashboard-content-inner">
-            {children}
-          </div>
+        <main className="dashboard-main" id="main-content" tabIndex={-1}>
+          <div className="dashboard-content-inner">{children}</div>
         </main>
       </div>
     </div>
   );
-};
-
-export default Layout;
+}
