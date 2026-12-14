@@ -1,38 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import api, { BACKEND_ROOT_URL } from '../services/api';
 import Layout from '../components/Layout';
-import CopyableShortLink from '../components/CopyableShortLink';
+import LinkList from '../components/LinkList';
 import useSavedUrls from '../hooks/useSavedUrls';
-import useLinkClipboard from '../hooks/useLinkClipboard';
-import '../styles/dashboard.css';
+import { matchesLink, newestFirst } from '../services/links';
 import '../styles/history.css';
-
-// Helper to format creation date globally
-const formatDateTime = (dateString) => {
-  if (!dateString) return 'Just now';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
-};
-
-// Helper to extract domain name for title heading
-const getDomainName = (url) => {
-  if (!url) return 'destination';
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url.replace(/https?:\/\//, '').split('/')[0] || 'destination';
-  }
-};
 
 const History = () => {
   const { urls, setUrls, loading, loadFailed } = useSavedUrls();
-  const shortDomainDisplay = BACKEND_ROOT_URL.replace(/^https?:\/\//, '');
-
-  // Search & Status Filter state (Replacing sort option with Show: Active / Hidden)
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('Active'); // 'Active' | 'Hidden'
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -52,25 +26,10 @@ const History = () => {
   const [requestedPage, setRequestedPage] = useState(1);
   const itemsPerPage = 8;
 
-  // Visual feedback & dropdown state
-  const clipboard = useLinkClipboard();
-  const [openDropdownId, setOpenDropdownId] = useState(null);
-  const [shownUrlId, setShownUrlId] = useState(null);
-
-  // Edit/Update Modal state
-  const [editingItem, setEditingItem] = useState(null);
-  const [editUrlText, setEditUrlText] = useState('');
-  const [updating, setUpdating] = useState(false);
-  const [editError, setEditError] = useState('');
-
-  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsDropdownOpen(false);
-      }
-      if (!event.target.closest('.three-dots-wrapper')) {
-        setOpenDropdownId(null);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -89,83 +48,9 @@ const History = () => {
     localStorage.setItem('hiddenLinkIds', JSON.stringify(updatedHiddenIds));
   };
 
-  // Open Edit Modal
-  const openEditModal = (urlItem) => {
-    setEditingItem(urlItem);
-    setEditUrlText(urlItem.originalUrl);
-    setEditError('');
-  };
-
-  // Close Edit Modal
-  const closeEditModal = () => {
-    setEditingItem(null);
-    setEditUrlText('');
-    setEditError('');
-  };
-
-  // Handle Update URL (PUT /api/v1/urls/{id})
-  const handleUpdateUrl = async (e) => {
-    e.preventDefault();
-    if (!editUrlText.trim()) {
-      setEditError('URL cannot be empty');
-      return;
-    }
-
-    setUpdating(true);
-    setEditError('');
-    try {
-      const response = await api.put(`/urls/${editingItem.id}`, {
-        originalUrl: editUrlText
-      });
-      if (response.data && response.data.data) {
-        const updated = response.data.data;
-        setUrls((current) => current.map((u) => (u.id === updated.id ? updated : u)));
-        closeEditModal();
-      }
-    } catch (err) {
-      console.error('Error updating URL:', err);
-      const msg = err.response?.data?.message || 'Failed to update URL. Ensure valid URL format.';
-      setEditError(msg);
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  // Delete URL
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to permanently delete this URL?')) return;
-
-    try {
-      await api.delete(`/urls/${id}`);
-      setUrls((current) => current.filter((url) => url.id !== id));
-      if (hiddenIds.includes(id)) {
-        const remainingHidden = hiddenIds.filter((itemId) => itemId !== id);
-        setHiddenIds(remainingHidden);
-        localStorage.setItem('hiddenLinkIds', JSON.stringify(remainingHidden));
-      }
-    } catch (err) {
-      console.error('Error deleting URL:', err);
-      alert('Failed to delete URL. Please try again.');
-    }
-  };
-
-  // Filter URLs based on Search Query AND Active/Hidden Status
-  const filteredUrls = urls.filter((url) => {
-    const q = searchQuery.toLowerCase();
-    const matchesQuery =
-      (url.originalUrl && url.originalUrl.toLowerCase().includes(q)) ||
-      (url.shortUrl && url.shortUrl.toLowerCase().includes(q));
-
-    const isItemHidden = hiddenIds.includes(url.id);
-    const matchesStatus = filterStatus === 'Active' ? !isItemHidden : isItemHidden;
-
-    return matchesQuery && matchesStatus;
-  });
-
-  // Sort by newest first
-  const sortedUrls = [...filteredUrls].sort((a, b) => {
-    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-  });
+  const sortedUrls = urls
+    .filter(link => matchesLink(link, searchQuery) && hiddenIds.includes(link.id) === (filterStatus === 'Hidden'))
+    .sort(newestFirst);
 
   // Hiding or deleting the last row can remove the current page.
   const totalPages = Math.ceil(sortedUrls.length / itemsPerPage);
@@ -208,7 +93,7 @@ const History = () => {
       <section className="table-card">
         <div className="table-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2>{searchQuery ? `Matching ${filterStatus} Links (${sortedUrls.length})` : `${filterStatus} Links (${sortedUrls.length})`}</h2>
-          
+
           {/* Exact Show: Active / Hidden Dropdown from Screenshot */}
           <div className="filter-dropdown-container" ref={dropdownRef}>
             <button
@@ -256,125 +141,23 @@ const History = () => {
               {searchQuery
                 ? `No ${filterStatus.toLowerCase()} URLs matched "${searchQuery}".`
                 : filterStatus === 'Active'
-                ? 'You have no active links right now. Head to Home to shorten a new URL!'
+                ? 'You have no active links right now. Go to Dashboard to shorten a new URL.'
                 : 'You have not hidden any links yet. Clicking Hide on an active link will move it here.'}
             </p>
           </div>
         ) : (
           <>
-            <div className="links-card-list">
-              {currentItems.map((urlItem) => {
-                const isHidden = hiddenIds.includes(urlItem.id);
-                const isOpen = openDropdownId === urlItem.id;
-                const domainName = getDomainName(urlItem.originalUrl);
-                const isUrlShown = shownUrlId === urlItem.id;
-
-                return (
-                  <div key={urlItem.id} className="link-item-card">
-                    {/* Top Header Row: Checkbox + Domain Title & Three Dot Option */}
-                    <div className="link-card-header">
-                      <div className="link-card-title-section">
-                        <input type="checkbox" className="link-card-checkbox" />
-                        <h3 className="link-card-title" title={urlItem.originalUrl}>
-                          {domainName}
-                        </h3>
-                      </div>
-                      <div className="link-card-actions-top">
-                        <button type="button" className="link-card-share-btn" title="Share link">
-                          🔗
-                        </button>
-                        <div className="three-dots-wrapper">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenDropdownId(isOpen ? null : urlItem.id);
-                            }}
-                            className="link-card-three-dots"
-                            title="More options"
-                          >
-                            •••
-                          </button>
-                          {isOpen && (
-                            <div className="three-dots-dropdown">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenDropdownId(null);
-                                  setShownUrlId(isUrlShown ? null : urlItem.id);
-                                }}
-                                className="three-dots-item"
-                              >
-                                <span>🔍</span> {isUrlShown ? 'Hide URL' : 'Show URL'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenDropdownId(null);
-                                  toggleHideStatus(urlItem.id);
-                                }}
-                                className="three-dots-item"
-                              >
-                                <span>👁️</span> {isHidden ? 'Unhide Link' : 'Hide Link'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenDropdownId(null);
-                                  openEditModal(urlItem);
-                                }}
-                                className="three-dots-item"
-                              >
-                                <span>✏️</span> Edit URL
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenDropdownId(null);
-                                  handleDelete(urlItem.id);
-                                }}
-                                className="three-dots-item delete-item"
-                              >
-                                <span>🗑️</span> Delete Link
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Clean Short Link Row */}
-                    <CopyableShortLink shortUrl={urlItem.shortUrl} clipboard={clipboard} />
-
-                    {/* Original URL Line (Shown only when toggled via three dots Show URL option) */}
-                    {isUrlShown && (
-                      <div className="link-card-original-url" title={urlItem.originalUrl} style={{ padding: '8px 12px', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '8px', marginTop: '8px' }}>
-                        <div style={{ fontSize: '11px', color: '#64748b', fontWeight: '600', marginBottom: '2px' }}>Destination URL:</div>
-                        <div style={{ wordBreak: 'break-all', color: '#0f172a', fontSize: '13px' }}>{urlItem.originalUrl}</div>
-                      </div>
-                    )}
-
-                    {/* Footer Row: Click Data & Date */}
-                    <div className="link-card-footer">
-                      <div className="link-card-click-badge">
-                        🔒 Click data <span style={{ marginLeft: '4px', fontWeight: 'bold' }}>🔥 {urlItem.clickcount || 0}</span>
-                      </div>
-                      <div className="link-card-date">
-                        {formatDateTime(urlItem.createdAt)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <LinkList items={currentItems} setUrls={setUrls}
+              hidden={filterStatus === 'Hidden'} onToggleHidden={toggleHideStatus}
+              onDelete={id => { if (hiddenIds.includes(id)) toggleHideStatus(id); }} />
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #f1f5f9' }}>
+              <div className="link-pagination">
                 <span style={{ fontSize: '13px', color: '#64748b' }}>
                   Showing {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, sortedUrls.length)} of {sortedUrls.length} {filterStatus.toLowerCase()} links
                 </span>
-                <div style={{ display: 'flex', gap: '6px' }}>
+                <div>
                   <button
                     onClick={() => setRequestedPage(currentPage - 1)}
                     disabled={currentPage === 1}
@@ -416,44 +199,6 @@ const History = () => {
         )}
       </section>
 
-      {/* Update/Edit URL Modal */}
-      {editingItem && (
-        <div className="modal-overlay">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Edit Original URL</h3>
-              <button onClick={closeEditModal} className="close-modal-btn">&times;</button>
-            </div>
-            <form onSubmit={handleUpdateUrl}>
-              <div style={{ marginBottom: '12px' }}>
-                <span style={{ fontSize: '13px', color: '#64748b' }}>
-                  Clean Short Link: <strong>{shortDomainDisplay}/{editingItem.shortUrl}</strong>
-                </span>
-              </div>
-              <div>
-                <label className="url-input-label" htmlFor="edit-input">Destination URL</label>
-                <input
-                  id="edit-input"
-                  type="text"
-                  value={editUrlText}
-                  onChange={(e) => setEditUrlText(e.target.value)}
-                  className="url-input"
-                  style={{ width: '100%', marginTop: '4px' }}
-                />
-              </div>
-              {editError && <p className="form-error">❌ {editError}</p>}
-              <div className="modal-actions">
-                <button type="button" onClick={closeEditModal} className="cancel-btn">
-                  Cancel
-                </button>
-                <button type="submit" disabled={updating} className="save-btn">
-                  {updating ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </Layout>
   );
 };

@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bell, ChevronDown, Link2, LogOut, Search, Settings, X } from 'lucide-react';
 import useSavedUrls from '../hooks/useSavedUrls';
+import { destinationParts, newestFirst } from '../services/links';
 import IconButton from './IconButton';
 
 export function LinkSearch({ value, onChange }) {
@@ -11,11 +12,12 @@ export function LinkSearch({ value, onChange }) {
     input.current.focus();
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function focusSearch(event) {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
       if (document.querySelector('dialog[open], .modal-overlay')) return;
       event.preventDefault();
+      input.current.focus();
       input.current.select();
     }
     document.addEventListener('keydown', focusSearch);
@@ -79,15 +81,6 @@ function HeaderMenu({ label, trigger, children }) {
   );
 }
 
-function destinationLabel(url) {
-  try {
-    const { hostname, pathname } = new URL(url);
-    return hostname + (pathname === '/' ? '' : pathname);
-  } catch {
-    return 'Short link';
-  }
-}
-
 function RecentLinks() {
   const { urls, loading, loadFailed } = useSavedUrls();
 
@@ -95,18 +88,21 @@ function RecentLinks() {
   if (loadFailed) return <p role="alert">Couldn’t load activity. Reopen to try again.</p>;
   if (!urls.length) return <p>Your new links will appear here.</p>;
 
-  const recent = [...urls].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 3);
+  const recent = [...urls].sort(newestFirst).slice(0, 3);
   return (
     <ul className="shell-recent">
-      {recent.map(({ id, originalUrl, shortUrl, clickcount = 0 }) => (
-        <li key={id}>
-          <Link2 aria-hidden="true" />
-          <div>
-            <strong>{destinationLabel(originalUrl)}</strong>
-            <small>/{shortUrl} · {clickcount} {clickcount === 1 ? 'click' : 'clicks'}</small>
-          </div>
-        </li>
-      ))}
+      {recent.map(({ id, originalUrl, shortUrl, clickcount = 0 }) => {
+        const { hostname, path } = destinationParts(originalUrl);
+        return (
+          <li key={id}>
+            <Link2 aria-hidden="true" />
+            <div>
+              <strong>{hostname}{path}</strong>
+              <small>/{shortUrl} · {clickcount} {clickcount === 1 ? 'click' : 'clicks'}</small>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

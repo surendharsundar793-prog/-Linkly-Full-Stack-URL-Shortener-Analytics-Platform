@@ -134,3 +134,19 @@
     font-size: 13px;
   }
 }
+
+.link-pagination, .link-pagination > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.link-pagination {
+  justify-content: space-between;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.link-pagination button { min-height: 40px; }

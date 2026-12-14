@@ -1,139 +1,16 @@
-import { useState, useEffect } from 'react';
-import api, { BACKEND_ROOT_URL } from '../services/api';
+import { useState } from 'react';
+import { BACKEND_ROOT_URL } from '../services/api';
+import { matchesLink } from '../services/links';
 import Layout from '../components/Layout';
-import CopyableShortLink from '../components/CopyableShortLink';
-import useLinkClipboard from '../hooks/useLinkClipboard';
-import '../styles/dashboard.css';
+import LinkList from '../components/LinkList';
+import useSavedUrls from '../hooks/useSavedUrls';
 import '../styles/analytics.css';
 
-// Helper to format creation date globally
-const formatDateTime = (dateString) => {
-  if (!dateString) return 'Just now';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
-};
-
-// Helper to extract domain name for title heading
-const getDomainName = (url) => {
-  if (!url) return 'destination';
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url.replace(/https?:\/\//, '').split('/')[0] || 'destination';
-  }
-};
-
 const Analytics = () => {
-  const [urls, setUrls] = useState([]);
+  const { urls, setUrls, loading, loadFailed, retry } = useSavedUrls();
   const shortDomainDisplay = BACKEND_ROOT_URL.replace(/^https?:\/\//, '');
-  const [loadStatus, setLoadStatus] = useState('loading');
   const [searchQuery, setSearchQuery] = useState('');
-  const clipboard = useLinkClipboard();
-  const [openDropdownId, setOpenDropdownId] = useState(null);
-
-  // Edit/Update Modal state
-  const [editingItem, setEditingItem] = useState(null);
-  const [editUrlText, setEditUrlText] = useState('');
-  const [updating, setUpdating] = useState(false);
-  const [editError, setEditError] = useState('');
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (!event.target.closest('.three-dots-wrapper')) {
-        setOpenDropdownId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    if (loadStatus !== 'loading') return;
-
-    const controller = new AbortController();
-    api.get('/urls', { signal: controller.signal })
-      .then(({ data }) => {
-        if (controller.signal.aborted) return;
-        setUrls(data?.data ?? []);
-        setLoadStatus('success');
-      })
-      .catch((err) => {
-        if (controller.signal.aborted) return;
-        console.error('Failed to fetch URLs:', err);
-        setLoadStatus('error');
-      });
-
-    return () => controller.abort();
-  }, [loadStatus]);
-
-  // Open Edit Modal
-  const openEditModal = (urlItem) => {
-    setEditingItem(urlItem);
-    setEditUrlText(urlItem.originalUrl);
-    setEditError('');
-  };
-
-  // Close Edit Modal
-  const closeEditModal = () => {
-    setEditingItem(null);
-    setEditUrlText('');
-    setEditError('');
-  };
-
-  // Update URL
-  const handleUpdateUrl = async (e) => {
-    e.preventDefault();
-    if (!editUrlText.trim()) {
-      setEditError('URL cannot be empty');
-      return;
-    }
-
-    setUpdating(true);
-    setEditError('');
-    try {
-      const response = await api.put(`/urls/${editingItem.id}`, {
-        originalUrl: editUrlText
-      });
-      if (response.data && response.data.data) {
-        const updated = response.data.data;
-        setUrls(urls.map((u) => (u.id === updated.id ? updated : u)));
-        closeEditModal();
-      }
-    } catch (err) {
-      console.error('Error updating URL:', err);
-      const msg = err.response?.data?.message || 'Failed to update URL.';
-      setEditError(msg);
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  // Delete URL
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to permanently delete this URL?')) return;
-
-    try {
-      await api.delete(`/urls/${id}`);
-      setUrls(urls.filter((url) => url.id !== id));
-    } catch (err) {
-      console.error('Error deleting URL:', err);
-      alert('Failed to delete link. Please try again.');
-    }
-  };
-
-  // Filter URLs by search query
-  const filteredUrls = urls.filter((url) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      (url.originalUrl && url.originalUrl.toLowerCase().includes(q)) ||
-      (url.shortUrl && url.shortUrl.toLowerCase().includes(q))
-    );
-  });
+  const filteredUrls = urls.filter(link => matchesLink(link, searchQuery));
 
   // --- Compute Analytics Metrics ---
   const totalUrls = urls.length;
@@ -141,7 +18,7 @@ const Analytics = () => {
   const avgClicks = totalUrls > 0 ? (totalClicks / totalUrls).toFixed(1) : 0;
 
   // Sort URLs descending by clickcount
-  const sortedByClicks = [...filteredUrls].sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0));
+  const sortedByClicks = filteredUrls.sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0));
   const mostClickedUrl = sortedByClicks.length > 0 ? sortedByClicks[0] : null;
 
   return (
@@ -161,21 +38,21 @@ const Analytics = () => {
         </div>
       </section>
 
-      {loadStatus === 'loading' ? (
+      {loading ? (
         <section className="table-card">
           <div className="loading-state">
             <div className="spinner"></div>
             <p>Calculating link analytics...</p>
           </div>
         </section>
-      ) : loadStatus === 'error' ? (
+      ) : loadFailed ? (
         <section className="table-card">
           <div className="empty-state">
             <h3>Error loading analytics</h3>
             <p>Failed to load recent URLs. Check backend connection.</p>
             <button
               type="button"
-              onClick={() => setLoadStatus('loading')}
+              onClick={retry}
               className="create-bitly-btn"
               style={{ margin: '16px auto 0' }}
             >
@@ -273,129 +150,13 @@ const Analytics = () => {
               <h2>{searchQuery ? `Matching Engagement (${sortedByClicks.length})` : 'URL Engagement Leaderboard'}</h2>
             </div>
 
-            <div className="links-card-list">
-              {sortedByClicks.map((urlItem) => {
-                const isOpen = openDropdownId === urlItem.id;
-                const domainName = getDomainName(urlItem.originalUrl);
-                const creatorName = urlItem.user?.name || urlItem.userName || urlItem.creator || localStorage.getItem('userName') || 'Surendhar';
-
-                return (
-                  <div key={urlItem.id} className="link-item-card">
-                    {/* Top Header Row: Checkbox + Domain Title & Three Dot Option */}
-                    <div className="link-card-header">
-                      <div className="link-card-title-section">
-                        <input type="checkbox" className="link-card-checkbox" />
-                        <h3 className="link-card-title" title={urlItem.originalUrl}>
-                          {domainName}
-                        </h3>
-                      </div>
-                      <div className="link-card-actions-top">
-                        <button type="button" className="link-card-share-btn" title="Share link">
-                          🔗
-                        </button>
-                        <div className="three-dots-wrapper">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenDropdownId(isOpen ? null : urlItem.id);
-                            }}
-                            className="link-card-three-dots"
-                            title="More options"
-                          >
-                            •••
-                          </button>
-                          {isOpen && (
-                            <div className="three-dots-dropdown">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenDropdownId(null);
-                                  openEditModal(urlItem);
-                                }}
-                                className="three-dots-item"
-                              >
-                                <span>✏️</span> Edit URL
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenDropdownId(null);
-                                  handleDelete(urlItem.id);
-                                }}
-                                className="three-dots-item delete-item"
-                              >
-                                <span>🗑️</span> Delete Link
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Clean Short Link Row */}
-                    <CopyableShortLink shortUrl={urlItem.shortUrl} clipboard={clipboard} />
-
-                    {/* Created By User Line */}
-                    <div className="link-card-original-url" style={{ color: '#475569', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span>👤 Created by:</span>
-                      <span style={{ color: '#1e40af' }}>{creatorName}</span>
-                    </div>
-
-                    {/* Footer Row: Click Data & Date */}
-                    <div className="link-card-footer">
-                      <div className="link-card-click-badge">
-                        🔒 Click data <span style={{ marginLeft: '4px', fontWeight: 'bold' }}>🔥 {urlItem.clickcount || 0}</span>
-                      </div>
-                      <div className="link-card-date">
-                        {formatDateTime(urlItem.createdAt)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {sortedByClicks.length ? (
+              <LinkList items={sortedByClicks} setUrls={setUrls} showCreator />
+            ) : (
+              <p className="empty-state">No matching links.</p>
+            )}
           </section>
         </>
-      )}
-
-      {/* Update/Edit URL Modal */}
-      {editingItem && (
-        <div className="modal-overlay">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Edit Original URL</h3>
-              <button onClick={closeEditModal} className="close-modal-btn">&times;</button>
-            </div>
-            <form onSubmit={handleUpdateUrl}>
-              <div style={{ marginBottom: '12px' }}>
-                <span style={{ fontSize: '13px', color: '#64748b' }}>
-                  Clean Short Link: <strong>{shortDomainDisplay}/{editingItem.shortUrl}</strong>
-                </span>
-              </div>
-              <div>
-                <label className="url-input-label" htmlFor="edit-input-analytics">Destination URL</label>
-                <input
-                  id="edit-input-analytics"
-                  type="text"
-                  value={editUrlText}
-                  onChange={(e) => setEditUrlText(e.target.value)}
-                  className="url-input"
-                  style={{ width: '100%', marginTop: '4px' }}
-                />
-              </div>
-              {editError && <p className="form-error">❌ {editError}</p>}
-              <div className="modal-actions">
-                <button type="button" onClick={closeEditModal} className="cancel-btn">
-                  Cancel
-                </button>
-                <button type="submit" disabled={updating} className="save-btn">
-                  {updating ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
       )}
     </Layout>
   );

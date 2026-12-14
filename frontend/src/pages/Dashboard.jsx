@@ -1,350 +1,149 @@
-import { useState, useEffect } from 'react';
-import api, { BACKEND_ROOT_URL } from '../services/api';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight, ChartNoAxesColumn, CheckCircle2, Link2, Link2Off, MousePointerClick, Plus, SearchX,
+} from 'lucide-react';
 import Layout from '../components/Layout';
+import LinkList from '../components/LinkList';
 import CopyableShortLink from '../components/CopyableShortLink';
 import useSavedUrls from '../hooks/useSavedUrls';
 import useLinkClipboard from '../hooks/useLinkClipboard';
+import api from '../services/api';
+import { matchesLink, newestFirst, validDestination } from '../services/links';
 import '../styles/dashboard.css';
 
-// Helper to format creation date globally
-const formatDateTime = (dateString) => {
-  if (!dateString) return 'Just now';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
-};
-
-// Helper to extract domain name for title heading
-const getDomainName = (url) => {
-  if (!url) return 'destination';
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url.replace(/https?:\/\//, '').split('/')[0] || 'destination';
-  }
-};
-
-const Dashboard = () => {
-  const { urls, setUrls, loading, loadFailed } = useSavedUrls();
-  const shortDomainDisplay = BACKEND_ROOT_URL.replace(/^https?:\/\//, '');
-  const [originalUrl, setOriginalUrl] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+function QuickCreate({ created, onCreated, onReset }) {
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const clipboard = useLinkClipboard();
-  const [openDropdownId, setOpenDropdownId] = useState(null);
-  const [shownUrlId, setShownUrlId] = useState(null);
 
-  // Edit/Update Modal State
-  const [editingItem, setEditingItem] = useState(null);
-  const [editUrlText, setEditUrlText] = useState('');
-  const [updating, setUpdating] = useState(false);
-  const [editError, setEditError] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (!event.target.closest('.three-dots-wrapper')) {
-        setOpenDropdownId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Handle new short URL creation
-  const handleCreateUrl = async (e) => {
-    e.preventDefault();
+    if (!validDestination(input.current)) {
+      setError('Enter a valid URL starting with https:// or http://.');
+      input.current.focus();
+      return;
+    }
+    setBusy(true);
     setError('');
-
-    if (!originalUrl.trim()) {
-      setError('Please enter a valid URL');
-      return;
-    }
-
-    setSubmitting(true);
     try {
-      const response = await api.post('/urls', { originalUrl });
-      if (response.data && response.data.data) {
-        const created = response.data.data;
-        setUrls((current) => [created, ...current.filter((url) => url.id !== created.id)]);
-        setOriginalUrl('');
+      const originalUrl = input.current.value.trim();
+      const { data } = await api.post('/urls', { originalUrl });
+      const saved = data?.data;
+      if (saved?.id == null || !saved.shortUrl?.trim()) {
+        setError('Could not confirm the new link. Check your links before trying again.');
+        return;
       }
+      onCreated({ ...saved, originalUrl: saved.originalUrl || originalUrl });
     } catch (err) {
-      console.error('Error creating URL:', err);
-      const backendMessage = err.response?.data?.message || 'Failed to shorten URL. Ensure URL includes http:// or https://';
-      setError(backendMessage);
+      setError(err.response?.data?.message || 'Could not shorten this link. Try again.');
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
-  };
+  }
 
-  // Open Edit Modal
-  const openEditModal = (urlItem) => {
-    setEditingItem(urlItem);
-    setEditUrlText(urlItem.originalUrl);
-    setEditError('');
-  };
+  return (
+    <section className="quick-create">
+      {created ? (
+        <>
+          <h1 role="status"><CheckCircle2 aria-hidden="true" />Link created</h1>
+          <div className="quick-result">
+            <CopyableShortLink shortUrl={created.shortUrl} clipboard={clipboard} />
+            <button type="button" className="quick-reset" onClick={() => {
+              onReset();
+              requestAnimationFrame(() => input.current?.focus());
+            }}>
+              <Plus aria-hidden="true" size={18} />Create another
+            </button>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={submit} noValidate aria-busy={busy}>
+          <h1><label htmlFor="url-input-field">Shorten a link</label></h1>
+          <div className="quick-input">
+            <Link2 aria-hidden="true" size={21} />
+            <input ref={input} id="url-input-field" type="url" placeholder="Paste a long URL here"
+              required readOnly={busy} autoCapitalize="none" spellCheck={false}
+              aria-describedby={error ? 'quick-error' : undefined} aria-invalid={!!error}
+              onChange={() => setError('')} />
+            <button type="submit" disabled={busy}>
+              {busy ? 'Shortening…' : 'Shorten'}<ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {error && <p role="alert" id="quick-error">{error}</p>}
+        </form>
+      )}
+    </section>
+  );
+}
 
-  // Close Edit Modal
-  const closeEditModal = () => {
-    setEditingItem(null);
-    setEditUrlText('');
-    setEditError('');
-  };
+function Summary({ urls, unavailable }) {
+  const clicks = urls.reduce((sum, link) => sum + (link.clickcount ?? 0), 0);
+  const average = urls.length ? clicks / urls.length : 0;
+  const stats = [
+    { label: 'Total links', value: urls.length, icon: Link2 },
+    { label: 'Total clicks', value: clicks, icon: MousePointerClick },
+    { label: 'Clicks per link', value: average, icon: ChartNoAxesColumn },
+  ];
+  return (
+    <dl className="link-summary" aria-label="All links">
+      {stats.map(({ label, value, icon: Icon }) => (
+        <div key={label}>
+          <dt><span><Icon aria-hidden="true" /></span>{label}</dt>
+          <dd>{unavailable ? '—' : value.toLocaleString('en-US', { maximumFractionDigits: 1 })}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
-  // Handle Update URL (PUT /api/v1/urls/{id})
-  const handleUpdateUrl = async (e) => {
-    e.preventDefault();
-    if (!editUrlText.trim()) {
-      setEditError('URL cannot be empty');
-      return;
-    }
+export default function Dashboard() {
+  const { urls, setUrls, loading, loadFailed, retry } = useSavedUrls();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [createdId, setCreatedId] = useState(null);
+  const searching = !!searchQuery.trim();
+  const matches = urls.filter(item => matchesLink(item, searchQuery)).sort(newestFirst);
+  const recent = searching ? matches : matches.slice(0, 5);
 
-    setUpdating(true);
-    setEditError('');
-    try {
-      const response = await api.put(`/urls/${editingItem.id}`, {
-        originalUrl: editUrlText
-      });
-      if (response.data && response.data.data) {
-        const updated = response.data.data;
-        setUrls((current) => current.map((u) => (u.id === updated.id ? updated : u)));
-        closeEditModal();
-      }
-    } catch (err) {
-      console.error('Error updating URL:', err);
-      const msg = err.response?.data?.message || 'Failed to update URL. Ensure valid URL format.';
-      setEditError(msg);
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  // Delete URL
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this short URL?')) return;
-
-    try {
-      await api.delete(`/urls/${id}`);
-      setUrls((current) => current.filter((url) => url.id !== id));
-    } catch (err) {
-      console.error('Error deleting URL:', err);
-      alert('Failed to delete URL. Please try again.');
-    }
-  };
-
-  // Filter URLs by search query
-  const filteredUrls = urls.filter((u) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      (u.originalUrl && u.originalUrl.toLowerCase().includes(q)) ||
-      (u.shortUrl && u.shortUrl.toLowerCase().includes(q))
-    );
-  });
+  function addLink(link) {
+    setUrls(current => [link, ...current.filter(item => item.id !== link.id)]);
+    setSearchQuery('');
+    setCreatedId(link.id);
+  }
 
   return (
     <Layout searchQuery={searchQuery} onSearchChange={setSearchQuery}>
-      {/* Bitly Quick Create Card */}
-      <section className="bitly-create-card">
-        <div className="bitly-card-header">
-          <h2>Linkly : Short link</h2>
-          <span className="quota-info">You can create your own custom links anytime. ❔</span>
-        </div>
-
-        <div className="domain-badge">
-          Domain: <span>{shortDomainDisplay} 🔒</span>
-        </div>
-
-        <form onSubmit={handleCreateUrl}>
-          <label htmlFor="url-input-field" className="url-input-label">
-            Enter your long URL
-          </label>
-          <div className="url-create-form">
-            <input
-              id="url-input-field"
-              type="text"
-              placeholder="https://example.com/my-long-url"
-              value={originalUrl}
-              onChange={(e) => setOriginalUrl(e.target.value)}
-              className="url-input"
-              required
-            />
-            <button type="submit" disabled={submitting} className="create-bitly-btn">
-              {submitting ? 'Shortening...' : 'Create your short link'}
-            </button>
+      <div className="dashboard-overview">
+        <QuickCreate created={urls.find(item => item.id === createdId)} onCreated={addLink}
+          onReset={() => setCreatedId(null)} />
+        <Summary urls={urls} unavailable={loading || loadFailed} />
+        <section aria-labelledby="recent-heading">
+          <div className="recent-heading">
+            <h2 id="recent-heading">{searching ? 'Search results (' + matches.length + ')' : 'Recent links'}</h2>
+            <Link to="/history">View all links <ArrowRight aria-hidden="true" size={16} /></Link>
           </div>
-          {error && <p className="form-error">❌ {error}</p>}
-        </form>
-
-        <div className="bitly-promo-banner">
-          👑 Get custom links and a complimentary domain. Upgrade now
-        </div>
-      </section>
-
-      {/* Recent Links Section */}
-      <section className="table-card">
-        <div className="table-header">
-          <h2>{searchQuery ? `Search results (${filteredUrls.length})` : 'Recent Links'}</h2>
-        </div>
-
-        {loading ? (
-          <div className="loading-state">
-            <div className="spinner"></div>
-            <p>Loading your shortened URLs...</p>
-          </div>
-        ) : loadFailed && urls.length === 0 ? (
-          <p className="form-error" role="alert">❌ Failed to load recent URLs. Check backend connection.</p>
-        ) : filteredUrls.length === 0 ? (
-          <div className="empty-state">
-            <h3>{searchQuery ? 'No matching links found' : 'No URLs created yet'}</h3>
-            <p>
-              {searchQuery
-                ? 'Try searching for a different keyword or URL path.'
-                : 'Paste your destination URL above to generate your first clean short link!'}
-            </p>
-          </div>
-        ) : (
-          <div className="links-card-list">
-            {filteredUrls.map((urlItem) => {
-              const isOpen = openDropdownId === urlItem.id;
-              const domainName = getDomainName(urlItem.originalUrl);
-              const isUrlShown = shownUrlId === urlItem.id;
-
-              return (
-                <div key={urlItem.id} className="link-item-card">
-                  {/* Top Header Row: Checkbox + Domain Title & Three Dot Option */}
-                  <div className="link-card-header">
-                    <div className="link-card-title-section">
-                      <input type="checkbox" className="link-card-checkbox" />
-                      <h3 className="link-card-title" title={urlItem.originalUrl}>
-                        {domainName}
-                      </h3>
-                    </div>
-                    <div className="link-card-actions-top">
-                      <button type="button" className="link-card-share-btn" title="Share link">
-                        🔗
-                      </button>
-                      <div className="three-dots-wrapper">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenDropdownId(isOpen ? null : urlItem.id);
-                          }}
-                          className="link-card-three-dots"
-                          title="More options"
-                        >
-                          •••
-                        </button>
-                        {isOpen && (
-                          <div className="three-dots-dropdown">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenDropdownId(null);
-                                setShownUrlId(isUrlShown ? null : urlItem.id);
-                              }}
-                              className="three-dots-item"
-                            >
-                              <span>🔍</span> {isUrlShown ? 'Hide URL' : 'Show URL'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenDropdownId(null);
-                                openEditModal(urlItem);
-                              }}
-                              className="three-dots-item"
-                            >
-                              <span>✏️</span> Edit URL
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenDropdownId(null);
-                                handleDelete(urlItem.id);
-                              }}
-                              className="three-dots-item delete-item"
-                            >
-                              <span>🗑️</span> Delete Link
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Clean Short Link Row */}
-                  <CopyableShortLink shortUrl={urlItem.shortUrl} clipboard={clipboard} />
-
-                  {/* Original URL Line (Shown only when toggled via three dots Show URL option) */}
-                  {isUrlShown && (
-                    <div className="link-card-original-url" title={urlItem.originalUrl} style={{ padding: '8px 12px', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '8px', marginTop: '8px' }}>
-                      <div style={{ fontSize: '11px', color: '#64748b', fontWeight: '600', marginBottom: '2px' }}>Destination URL:</div>
-                      <div style={{ wordBreak: 'break-all', color: '#0f172a', fontSize: '13px' }}>{urlItem.originalUrl}</div>
-                    </div>
-                  )}
-
-                  {/* Footer Row: Click Data & Date */}
-                  <div className="link-card-footer">
-                    <div className="link-card-click-badge">
-                      🔒 Click data <span style={{ marginLeft: '4px', fontWeight: 'bold' }}>🔥 {urlItem.clickcount || 0}</span>
-                    </div>
-                    <div className="link-card-date">
-                      {formatDateTime(urlItem.createdAt)}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Update/Edit URL Modal */}
-      {editingItem && (
-        <div className="modal-overlay">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Edit Destination URL</h3>
-              <button onClick={closeEditModal} className="close-modal-btn">&times;</button>
+          {loadFailed && (
+            <div className="recent-error" role="alert">
+              Couldn’t load all your links. <button type="button" onClick={retry}>Retry</button>
             </div>
-            <form onSubmit={handleUpdateUrl}>
-              <div style={{ marginBottom: '12px' }}>
-                <span style={{ fontSize: '13px', color: '#64748b' }}>
-                  Clean Short Link: <strong>{shortDomainDisplay}/{editingItem.shortUrl}</strong>
-                </span>
-              </div>
-              <div>
-                <label className="url-input-label" htmlFor="edit-input">Destination URL</label>
-                <input
-                  id="edit-input"
-                  type="text"
-                  value={editUrlText}
-                  onChange={(e) => setEditUrlText(e.target.value)}
-                  className="url-input"
-                  style={{ width: '100%', marginTop: '4px' }}
-                />
-              </div>
-              {editError && <p className="form-error">❌ {editError}</p>}
-              <div className="modal-actions">
-                <button type="button" onClick={closeEditModal} className="cancel-btn">
-                  Cancel
-                </button>
-                <button type="submit" disabled={updating} className="save-btn">
-                  {updating ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          )}
+          {loading ? (
+            <div className="loading-state" role="status"><div className="spinner" />Loading links…</div>
+          ) : recent.length ? (
+            <LinkList items={recent} setUrls={setUrls} />
+          ) : !loadFailed && (
+            <div className="recent-empty">
+              {searching ? <SearchX aria-hidden="true" /> : <Link2Off aria-hidden="true" />}
+              <h3>{searching ? 'No matching links' : 'No links yet'}</h3>
+              {searching ? <button type="button" onClick={() => setSearchQuery('')}>Show recent links</button>
+                : <p>Paste a destination above to create your first short link.</p>}
+            </div>
+          )}
+        </section>
+      </div>
     </Layout>
   );
-};
-
-export default Dashboard;
+}

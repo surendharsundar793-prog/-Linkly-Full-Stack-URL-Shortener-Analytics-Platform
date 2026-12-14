@@ -6,6 +6,7 @@ export default function useSavedUrls() {
   const [status, setStatus] = useState('loading');
 
   useEffect(() => {
+    if (status !== 'loading') return;
     const controller = new AbortController();
     const { signal } = controller;
 
@@ -28,7 +29,12 @@ export default function useSavedUrls() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [status]);
 
-  return { urls, setUrls, loading: status === 'loading', loadFailed: status === 'failed' };
+  return {
+    urls, setUrls,
+    loading: status === 'loading',
+    loadFailed: status === 'failed',
+    retry: () => setStatus('loading'),
+  };
 }

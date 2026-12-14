@@ -1,4 +1,5 @@
-import { BACKEND_ROOT_URL } from '../services/api';
+import { Copy, ArrowUpRight } from 'lucide-react';
+import { shortLinkUrl } from '../services/links';
 
 const labels = {
   idle: 'Copy',
@@ -8,14 +9,15 @@ const labels = {
 };
 
 export default function CopyableShortLink({ shortUrl, clipboard }) {
-  const url = new URL(`${BACKEND_ROOT_URL}/${shortUrl}`, window.location.origin).href;
+  const url = shortLinkUrl(shortUrl);
   const { copy, pending, feedback } = clipboard;
   const status = feedback?.url === url ? feedback.status : 'idle';
 
   return (
     <div className="link-card-short-row">
-      <a href={url} target="_blank" rel="noopener noreferrer" className="link-card-short-url">
-        {url.replace(/^https?:\/\//, '')}
+      <a href={url} target="_blank" rel="noopener noreferrer" className="link-card-short-url" title={url}>
+        <span>{url.replace(/^https?:\/\//, '')}</span>
+        <ArrowUpRight size={15} aria-hidden="true" />
       </a>
       <button
         type="button"
@@ -25,6 +27,7 @@ export default function CopyableShortLink({ shortUrl, clipboard }) {
         title="Copy short link"
         aria-live="polite"
       >
+        {status === 'idle' && <Copy size={15} aria-hidden="true" />}
         {labels[status]}
       </button>
       {status === 'failed' && (

@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
-import api, { BACKEND_ROOT_URL } from '../services/api';
+import api from '../services/api';
+import { linkBase, shortLinkUrl, validDestination } from '../services/links';
 import '../styles/createUrl.css';
-
-const linkBase = new URL(BACKEND_ROOT_URL || '/', window.location.origin).href.replace(/\/$/, '');
 
 function CreateForm({ inputRef, onCreated }) {
   const [destination, setDestination] = useState('');
@@ -16,8 +15,7 @@ function CreateForm({ inputRef, onCreated }) {
     if (submitting) return;
 
     const originalUrl = destination.trim();
-    const hasHttpHost = /^https?:\/\/[^/?#\\]/i.test(originalUrl);
-    if (!hasHttpHost || /\s/.test(originalUrl) || !inputRef.current.validity.valid) {
+    if (!validDestination(inputRef.current)) {
       setError('Enter a valid URL starting with https:// or http://.');
       inputRef.current.focus();
       return;
@@ -32,7 +30,7 @@ function CreateForm({ inputRef, onCreated }) {
         setError('No short link was returned. Check your links before trying again.');
         return;
       }
-      onCreated({ originalUrl, shortUrl: linkBase + '/' + encodeURIComponent(code) });
+      onCreated({ originalUrl, shortUrl: shortLinkUrl(code) });
     } catch (err) {
       setError(err.response?.data?.message || 'Could not create the link. Check your connection and try again.');
     } finally {
