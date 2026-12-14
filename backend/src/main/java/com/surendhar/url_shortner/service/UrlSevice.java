@@ -1,6 +1,7 @@
 package com.surendhar.url_shortner.service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Random;
 
@@ -64,8 +65,8 @@ public class UrlSevice {
 	    url.setOriginalUrl(request.getOriginalUrl());
 	    url.setShortUrl(shortCode);
 	    url.setClickcount(0L);
-	    url.setCreatedAt(LocalDateTime.now());
-	    url.setUpdatedAt(LocalDateTime.now());
+	    url.setCreatedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
+	    url.setUpdatedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
 	    url.setUser(getAuthenticatedUser());
 
 	    return dao.saveUrl(url);
