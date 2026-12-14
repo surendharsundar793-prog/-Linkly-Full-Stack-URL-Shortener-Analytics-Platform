@@ -75,7 +75,7 @@ function LinkActions({ openDialog, expanded, toggleDetails, onToggleHidden, hidd
   );
 }
 
-function LinkCard({ link, clipboard, openDialog, onToggleHidden, hidden, showCreator }) {
+function LinkCard({ link, clipboard, openDialog, onToggleHidden, hidden, showCreator, selection }) {
   const [expanded, setExpanded] = useState(false);
   const { hostname, path } = destinationParts(link.originalUrl);
   const created = new Date(link.createdAt || '');
@@ -84,7 +84,12 @@ function LinkCard({ link, clipboard, openDialog, onToggleHidden, hidden, showCre
 
   return (
     <article className="link-item-card" aria-label={hostname + path + ' /' + link.shortUrl}>
-      <SiteIcon hostname={hostname} />
+      {selection ? (
+        <label className="link-select">
+          <input type="checkbox" aria-label={'Select /' + link.shortUrl}
+            checked={selection.ids.includes(link.id)} onChange={() => selection.toggle(link.id)} />
+        </label>
+      ) : <SiteIcon hostname={hostname} />}
       <h3 className="link-card-heading" title={hostname + path}>
         <span className="link-card-title">{hostname}</span><span className="link-path">{path}</span>
       </h3>
@@ -106,7 +111,7 @@ function LinkCard({ link, clipboard, openDialog, onToggleHidden, hidden, showCre
   );
 }
 
-export default function LinkList({ items, setUrls, onDelete, onToggleHidden, hidden, showCreator }) {
+export default function LinkList({ items, setUrls, onDelete, onToggleHidden, hidden, showCreator, selection }) {
   const clipboard = useLinkClipboard();
   const [dialog, setDialog] = useState(null);
 
@@ -115,7 +120,7 @@ export default function LinkList({ items, setUrls, onDelete, onToggleHidden, hid
       {items.map(link => (
         <LinkCard key={link.id} link={link} clipboard={clipboard}
           openDialog={action => setDialog({ action, link })}
-          onToggleHidden={onToggleHidden} hidden={hidden} showCreator={showCreator} />
+          onToggleHidden={onToggleHidden} hidden={hidden} showCreator={showCreator} selection={selection} />
       ))}
       {dialog && (
         <LinkDialog {...dialog} onClose={() => setDialog(null)}

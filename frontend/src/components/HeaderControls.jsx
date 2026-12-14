@@ -1,3 +1,4 @@
+import { ThemeToggle } from './ThemeControls';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bell, ChevronDown, Link2, LogOut, Search, Settings, X } from 'lucide-react';
@@ -138,6 +139,7 @@ export function AccountMenu({ onLogout }) {
           {email && <small title={email}>{email}</small>}
         </div>
       </div>
+      <ThemeToggle showLabel />
       <Link to="/profile"><Settings aria-hidden="true" />Profile settings</Link>
       <button type="button" className="shell-logout" onClick={onLogout}>
         <LogOut aria-hidden="true" />Log out

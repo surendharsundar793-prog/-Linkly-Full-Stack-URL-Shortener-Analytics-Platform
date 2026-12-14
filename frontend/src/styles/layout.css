@@ -1,13 +1,4 @@
 .dashboard-container {
-  --accent: #2563eb;
-  --accent-ink: #1d4ed8;
-  --accent-soft: #edf3ff;
-  --ink: #101b33;
-  --secondary: #495871;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --surface: #fff;
-  --canvas: #f7f9fd;
   --rail-width: clamp(212px, 21vw, 248px);
   --header-height: 76px;
   --gutter: clamp(20px, 2.5vw, 36px);
@@ -136,12 +127,12 @@
   justify-content: center;
   color: white;
   font-weight: 625;
-  background: var(--accent);
+  background: var(--primary);
   box-shadow: inset 0 1px 0 #ffffff38, 0 3px 6px #1d4ed826;
 }
 
 .shell-create:hover {
-  background: var(--accent-ink);
+  background: var(--primary-hover);
   box-shadow: 0 4px 10px #1d4ed835;
 }
 
@@ -184,8 +175,8 @@
 }
 
 :is(.shell-sidebar, .shell-popover) .shell-logout:hover {
-  color: #b91c1c;
-  background: #fff1f2;
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .shell-sidebar[data-collapsed="true"] {

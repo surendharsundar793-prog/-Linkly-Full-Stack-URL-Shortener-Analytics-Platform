@@ -1,206 +1,195 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowDownUp, CheckSquare, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, Globe, Link2, X } from 'lucide-react';
 import Layout from '../components/Layout';
 import LinkList from '../components/LinkList';
 import useSavedUrls from '../hooks/useSavedUrls';
-import { matchesLink, newestFirst } from '../services/links';
+import useLinkClipboard from '../hooks/useLinkClipboard';
+import { destinationParts, matchesLink, newestFirst, shortLinkUrl } from '../services/links';
 import '../styles/history.css';
 
-const History = () => {
-  const { urls, setUrls, loading, loadFailed } = useSavedUrls();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState('Active'); // 'Active' | 'Hidden'
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef(null);
+const pageSize = 8;
+const sorts = {
+  'Newest first': newestFirst,
+  'Oldest first': (a, b) => newestFirst(b, a),
+  'Most clicks': (a, b) => (b.clickcount ?? 0) - (a.clickcount ?? 0) || newestFirst(a, b),
+  'Fewest clicks': (a, b) => (a.clickcount ?? 0) - (b.clickcount ?? 0) || newestFirst(a, b),
+};
 
-  // Hidden Link IDs saved inside localStorage
-  const [hiddenIds, setHiddenIds] = useState(() => {
-    try {
-      const saved = localStorage.getItem('hiddenLinkIds');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+function readHidden() {
+  try {
+    const ids = JSON.parse(localStorage.getItem('hiddenLinkIds'));
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+}
 
-  // Pagination state
-  const [requestedPage, setRequestedPage] = useState(1);
-  const itemsPerPage = 8;
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Toggle Hide / Unhide state for a link ID
-  const toggleHideStatus = (id) => {
-    let updatedHiddenIds;
-    if (hiddenIds.includes(id)) {
-      updatedHiddenIds = hiddenIds.filter((itemId) => itemId !== id);
-    } else {
-      updatedHiddenIds = [...hiddenIds, id];
-    }
-    setHiddenIds(updatedHiddenIds);
-    localStorage.setItem('hiddenLinkIds', JSON.stringify(updatedHiddenIds));
-  };
-
-  const sortedUrls = urls
-    .filter(link => matchesLink(link, searchQuery) && hiddenIds.includes(link.id) === (filterStatus === 'Hidden'))
-    .sort(newestFirst);
-
-  // Hiding or deleting the last row can remove the current page.
-  const totalPages = Math.ceil(sortedUrls.length / itemsPerPage);
-  const currentPage = Math.min(requestedPage, Math.max(1, totalPages));
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = sortedUrls.slice(indexOfFirstItem, indexOfLastItem);
-
-  const handleSearchChange = (query) => {
-    setSearchQuery(query);
-    setRequestedPage(1);
-  };
-
-  const handleFilterChange = (status) => {
-    if (status !== filterStatus) {
-      setFilterStatus(status);
-      setRequestedPage(1);
-    }
-    setIsDropdownOpen(false);
-  };
+function BulkActions({ items, selected, setSelected, changeVisibility, hidden }) {
+  const { copy, feedback, pending } = useLinkClipboard();
+  const chosen = items.filter(link => selected.includes(link.id));
+  const all = chosen.length === items.length;
+  const text = chosen.map(link => shortLinkUrl(link.shortUrl)).join('\n');
+  const status = feedback?.url === text ? feedback.status : 'idle';
 
   return (
-    <Layout searchQuery={searchQuery} onSearchChange={handleSearchChange}>
-      {/* Title & Stats Card */}
-      <section className="bitly-create-card" style={{ padding: '24px' }}>
-        <div className="bitly-card-header" style={{ marginBottom: 0 }}>
-          <div>
-            <h2 style={{ fontSize: '22px' }}>Link History</h2>
-            <p style={{ color: '#64748b', fontSize: '14px', marginTop: '4px' }}>
-              Browse, manage, and filter your active and hidden short links in one directory.
-            </p>
-          </div>
-          <div className="domain-badge" style={{ marginBottom: 0 }}>
-            Total {filterStatus} Links: <span>{sortedUrls.length}</span>
-          </div>
+    <div className="bulk-actions">
+      <label>
+        <input type="checkbox" aria-label="Select all on this page" checked={all}
+          ref={node => { if (node) node.indeterminate = !all && chosen.length > 0; }}
+          onChange={() => setSelected(all ? [] : items.map(item => item.id))} />
+        {chosen.length ? chosen.length + ' selected' : 'Select page'}
+      </label>
+      <button type="button" disabled={!text || pending} aria-live="polite" onClick={() => copy(text)}>
+        <Copy />{status === 'copied' ? 'Copied' : pending ? 'Copying…' : 'Copy links'}
+      </button>
+      <button type="button" disabled={!text} onClick={() => changeVisibility(chosen.map(link => link.id), !hidden)}>
+        {hidden ? <Eye /> : <EyeOff />}{hidden ? 'Unhide' : 'Hide'}
+      </button>
+      {status === 'failed' && (
+        <label className="bulk-manual" role="alert">
+          Select these links and copy them manually.
+          <textarea readOnly value={text} onFocus={event => event.target.select()} />
+        </label>
+      )}
+    </div>
+  );
+}
+
+export default function History() {
+  const { urls, setUrls, loading, loadFailed, retry } = useSavedUrls();
+  const [search, setSearch] = useState('');
+  const [hiddenIds, setHiddenIds] = useState(readHidden);
+  const [hidden, setHidden] = useState(false);
+  const [domain, setDomain] = useState('');
+  const [sort, setSort] = useState('Newest first');
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState(null);
+  const [notice, setNotice] = useState('');
+
+  const domains = [...new Set(urls.map(link => destinationParts(link.originalUrl).hostname))].sort();
+  const matches = urls.filter(link => matchesLink(link, search)
+    && (!domain || destinationParts(link.originalUrl).hostname === domain));
+  const hiddenSet = new Set(hiddenIds);
+  const visible = matches.filter(link => hiddenSet.has(link.id) === hidden).sort(sorts[sort]);
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const current = Math.min(page, pageCount);
+  const start = (current - 1) * pageSize;
+  const items = visible.slice(start, start + pageSize);
+  const hasFilters = !!(domain || search.trim());
+
+  function changePage(next) {
+    setPage(next);
+    setSelected(null);
+    setNotice('');
+  }
+
+  function changeVisibility(ids, hide) {
+    const next = new Set(hiddenIds);
+    for (const id of ids) {
+      if (hide) next.add(id);
+      else next.delete(id);
+    }
+    try {
+      localStorage.setItem('hiddenLinkIds', JSON.stringify([...next]));
+      setHiddenIds([...next]);
+      setNotice(hide ? 'Hidden on this device. Short links still work.' : 'Moved back to Active.');
+      setSelected(null);
+    } catch {
+      setNotice('Could not save visibility on this device. Allow site storage and try again.');
+    }
+  }
+
+  function toggle(id) {
+    setSelected(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
+  }
+
+  function clearFilters() {
+    setSearch('');
+    setDomain('');
+    changePage(1);
+  }
+
+  return (
+    <Layout searchQuery={search} onSearchChange={value => { setSearch(value); changePage(1); }}>
+      <section className="history-page">
+        <div className="history-heading">
+          <h1>Link history</h1>
+          <button type="button" aria-pressed={!!selected} disabled={!items.length && !selected}
+            onClick={() => { setSelected(selected ? null : []); setNotice(''); }}>
+            {selected ? <X /> : <CheckSquare />}{selected ? 'Done' : 'Select'}
+          </button>
         </div>
-      </section>
-
-      {/* Table Card with Custom Status Dropdown Box */}
-      <section className="table-card">
-        <div className="table-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2>{searchQuery ? `Matching ${filterStatus} Links (${sortedUrls.length})` : `${filterStatus} Links (${sortedUrls.length})`}</h2>
-
-          {/* Exact Show: Active / Hidden Dropdown from Screenshot */}
-          <div className="filter-dropdown-container" ref={dropdownRef}>
-            <button
-              type="button"
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="filter-dropdown-btn"
-              title="Filter by link status"
-            >
-              <span>Show: {filterStatus}</span>
-              <span style={{ fontSize: '10px', marginLeft: '4px' }}>{isDropdownOpen ? '▲' : '▼'}</span>
-            </button>
-
-            {isDropdownOpen && (
-              <div className="filter-dropdown-menu">
-                <div
-                  onClick={() => handleFilterChange('Active')}
-                  className={`filter-dropdown-item ${filterStatus === 'Active' ? 'selected' : ''}`}
-                >
-                  <span>Active</span>
-                  {filterStatus === 'Active' && <span className="filter-checkmark">✓</span>}
-                </div>
-                <div
-                  onClick={() => handleFilterChange('Hidden')}
-                  className={`filter-dropdown-item ${filterStatus === 'Hidden' ? 'selected' : ''}`}
-                >
-                  <span>Hidden</span>
-                  {filterStatus === 'Hidden' && <span className="filter-checkmark">✓</span>}
-                </div>
-              </div>
-            )}
+        <div className="history-tools">
+          <div className="history-tabs" role="group" aria-label="Link visibility">
+            {[false, true].map(value => (
+              <button key={String(value)} type="button" aria-pressed={hidden === value}
+                onClick={() => { setHidden(value); changePage(1); }}>
+                {value ? 'Hidden' : 'Active'}
+                <span>{value === hidden ? visible.length : matches.length - visible.length}</span>
+              </button>
+            ))}
           </div>
+          <label><Globe />
+            <select aria-label="Filter by domain" value={domain}
+              onChange={event => { setDomain(event.target.value); changePage(1); }}>
+              <option value="">All domains</option>
+              {domain && !domains.includes(domain) && <option>{domain}</option>}
+              {domains.map(name => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+          <label><ArrowDownUp />
+            <select aria-label="Sort links" value={sort}
+              onChange={event => { setSort(event.target.value); changePage(1); }}>
+              {Object.keys(sorts).map(name => <option key={name}>{name}</option>)}
+            </select>
+          </label>
         </div>
 
+        {notice && <p className="history-note" role="status">{notice}</p>}
+        {hidden && !notice && <p className="history-note">Hidden links still work. Visibility is saved on this device.</p>}
         {loading ? (
-          <div className="loading-state">
-            <div className="spinner"></div>
-            <p>Loading your link history...</p>
-          </div>
+          <div className="loading-state" role="status"><div className="spinner" />Loading links…</div>
         ) : loadFailed ? (
-          <p className="form-error" role="alert">❌ Could not load history. Please verify backend connection.</p>
-        ) : sortedUrls.length === 0 ? (
-          <div className="empty-state">
-            <h3>No {filterStatus.toLowerCase()} links found</h3>
-            <p>
-              {searchQuery
-                ? `No ${filterStatus.toLowerCase()} URLs matched "${searchQuery}".`
-                : filterStatus === 'Active'
-                ? 'You have no active links right now. Go to Dashboard to shorten a new URL.'
-                : 'You have not hidden any links yet. Clicking Hide on an active link will move it here.'}
-            </p>
+          <div className="history-empty" role="alert">Couldn’t load your links.<button onClick={retry}>Retry</button></div>
+        ) : items.length === 0 ? (
+          <div className="history-empty">
+            <Link2 />
+            <h2>{hasFilters ? 'No matching links' : hidden ? 'No hidden links' : 'No active links'}</h2>
+            {hasFilters ? <button onClick={clearFilters}>Clear filters</button> :
+              hidden ? <p>Choose Hide link in a link’s options to move it here.</p> : <Link to="/createurl">Create a link</Link>}
           </div>
         ) : (
           <>
-            <LinkList items={currentItems} setUrls={setUrls}
-              hidden={filterStatus === 'Hidden'} onToggleHidden={toggleHideStatus}
-              onDelete={id => { if (hiddenIds.includes(id)) toggleHideStatus(id); }} />
-
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="link-pagination">
-                <span style={{ fontSize: '13px', color: '#64748b' }}>
-                  Showing {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, sortedUrls.length)} of {sortedUrls.length} {filterStatus.toLowerCase()} links
-                </span>
-                <div>
-                  <button
-                    onClick={() => setRequestedPage(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="copy-btn"
-                    style={{ padding: '6px 14px' }}
-                  >
-                    Previous
-                  </button>
-                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
-                    <button
-                      key={number}
-                      onClick={() => setRequestedPage(number)}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: '6px',
-                        border: '1px solid',
-                        borderColor: currentPage === number ? '#1a56db' : '#cbd5e1',
-                        backgroundColor: currentPage === number ? '#1a56db' : '#ffffff',
-                        color: currentPage === number ? '#ffffff' : '#0f172a',
-                        fontWeight: 600,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      {number}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => setRequestedPage(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="copy-btn"
-                    style={{ padding: '6px 14px' }}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
+            {selected && <BulkActions items={items} selected={selected} setSelected={setSelected}
+              hidden={hidden} changeVisibility={changeVisibility} />}
+            <LinkList items={items} setUrls={setUrls} hidden={hidden}
+              selection={selected ? { ids: selected, toggle } : null}
+              onToggleHidden={id => changeVisibility([id], !hidden)}
+              onDelete={id => {
+                setSelected(null);
+                if (hidden) {
+                  const remaining = hiddenIds.filter(value => value !== id);
+                  setHiddenIds(remaining);
+                  try { localStorage.setItem('hiddenLinkIds', JSON.stringify(remaining)); }
+                  catch { setNotice('Link deleted. Could not update the hidden list on this device.'); }
+                }
+              }} />
+            <nav className="link-pagination" aria-label="Link pages">
+              <span aria-live="polite">{start + 1}–{start + items.length} of {visible.length} links</span>
+              {pageCount > 1 && (
+                <>
+                  <button type="button" aria-label="Previous" disabled={current === 1}
+                    onClick={() => changePage(current - 1)}><ChevronLeft /></button>
+                  <span>{current} / {pageCount}</span>
+                  <button type="button" aria-label="Next" disabled={current === pageCount}
+                    onClick={() => changePage(current + 1)}><ChevronRight /></button>
+                </>
+              )}
+            </nav>
           </>
         )}
       </section>
-
     </Layout>
   );
-};
-
-export default History;
+}

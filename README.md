@@ -22,11 +22,14 @@ url-shortener-platform/
 
 ## ✨ Key Features
 
-* **✂️ URL shortening** — Select **Create new** or visit `/createurl` to shorten an HTTP or HTTPS address. Linkly generates the short code. You can copy the link, open it, or find it later under **Links**.
-* **📊 Click Analytics & Chronological History:** Track performance metrics, click counts, and detailed history (`/analytics`, `/history`).
-* **🔐 Stateless Security:** Enterprise-grade JSON Web Token (JWT) registration and authentication (`/login`, `/register`).
-* **📧 Tokenized Password Recovery:** Secure recovery workflow via Gmail SMTP with 5-minute expiring UUID tokens (`/forgot-password`, `/reset-password`).
-* **📱 Responsive Design System:** Custom vanilla CSS layouts with seamless media breakpoints (`<= 1024px`) and normalized vector illustrations (`#f8fafc`).
+* **Create links** with a destination preview. Signing in from the home page carries the draft into Create link for review.
+* **Link history** supports search, sorting, domain filters and bulk copy, hide and restore. Hiding is local to the browser session and keeps redirects working.
+* **Analytics** shows all-time clicks and click share for the matching links. Select a bar or a domain to filter the leaderboard.
+* **Account settings** include profile edits, password changes and account deletion. Password changes through `PUT /api/v1/users/profile` require both `currentPassword` and `password`.
+* **Password recovery** uses email links that expire in five minutes. Configure SMTP and set `APP_FRONTEND_URL` to the frontend origin without a trailing slash. The API returns a generic message and never includes the reset link.
+* **Appearance** supports Light, Dark and System. The preference is saved in the browser and survives logout. The app respects the device’s reduced-motion setting.
+
+Frontend checks run from `frontend/` with `npm run lint`, `node --test` and `npm run build`. Run `./mvnw test` from `backend/` against a local test PostgreSQL database.
 
 ---
 

@@ -1,12 +1,39 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleCheck, Copy, Globe, Link2, Plus } from 'lucide-react';
+import SiteIcon from '../components/SiteIcon';
 import Layout from '../components/Layout';
 import api from '../services/api';
-import { linkBase, shortLinkUrl, validDestination } from '../services/links';
+import { destinationParts, linkBase, shortLinkUrl, validDestination } from '../services/links';
 import '../styles/createUrl.css';
 
-function CreateForm({ inputRef, onCreated }) {
-  const [destination, setDestination] = useState('');
+function LinkPreview({ destination, url }) {
+  const { hostname, path } = destinationParts(destination);
+  const label = destination ? hostname + path : 'Your website';
+  return (
+    <aside className="draft-preview" aria-label="Link preview">
+      <h2>{url ? 'Your link' : 'Live preview'}</h2>
+      <div className="draft-route">
+        <div className="draft-site">
+          {destination ? <SiteIcon hostname={hostname} /> : <Globe aria-hidden="true" />}
+          <div><span>Destination</span><strong title={label}>{label}</strong></div>
+        </div>
+        <div className="draft-site">
+          <Link2 aria-hidden="true" />
+          <div>
+            <span>Short URL</span>
+            <strong>{(url || linkBase).replace(/^https?:\/\//, '')}{!url && '/••••••'}</strong>
+          </div>
+        </div>
+      </div>
+      <p>{url ? 'Opening the short link counts as a click.' : 'Linkly assigns the code when you create the link.'}</p>
+    </aside>
+  );
+}
+
+function CreateForm({ inputRef, onCreated, initialUrl }) {
+  const [destination, setDestination] = useState(initialUrl);
+  const [preview, setPreview] = useState(initialUrl);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -39,58 +66,36 @@ function CreateForm({ inputRef, onCreated }) {
   };
 
   return (
-    <form className="create-link-card" onSubmit={submit} noValidate aria-busy={submitting}>
-      <div className="create-link-heading">
-        <span className="create-link-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2" />
-          </svg>
-        </span>
+    <section className="draft-card">
+      <form onSubmit={submit} noValidate aria-busy={submitting}>
         <h1>Create a short link</h1>
-      </div>
-
-      <div>
-        <label className="url-input-label" htmlFor="destination">Destination URL</label>
-        <input
-          ref={inputRef}
-          className="url-input"
-          id="destination"
-          type="url"
-          required
-          autoFocus
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder="https://example.com/your-long-url"
-          value={destination}
-          readOnly={submitting}
-          aria-describedby={error ? 'create-link-error' : 'destination-help'}
-          onChange={(event) => {
-            setDestination(event.target.value);
-            setError('');
-          }}
-        />
-        {error ? (
-          <p className="create-link-error" id="create-link-error" role="alert">{error}</p>
-        ) : (
-          <p id="destination-help">Start the address with https:// or http://</p>
-        )}
-      </div>
-
-      <div>
-        <span className="url-input-label">Short link preview</span>
-        <div className="create-link-preview">
-          <span>{linkBase.replace(/^https?:\/\//, '')}/</span>
-          <span className="create-link-code">Auto-generated code</span>
+        <div>
+          <label htmlFor="destination">Destination URL</label>
+          <input ref={inputRef} id="destination" type="url" required autoFocus autoCapitalize="none"
+            spellCheck={false} placeholder="https://example.com/your-long-url" value={destination}
+            readOnly={submitting} aria-invalid={!!error} aria-describedby="destination-help"
+            onChange={event => {
+              const field = event.target;
+              setDestination(field.value);
+              setPreview(validDestination(field) ? field.value.trim() : '');
+              setError('');
+            }}
+            onBlur={() => {
+              if (destination.trim() && !preview) setError('Enter a valid URL starting with https:// or http://.');
+            }} />
+          <p id="destination-help" role={error ? 'alert' : undefined}>
+            {error || (preview ? <><CircleCheck size={16} />Valid URL format</> : 'Start the address with https:// or http://')}
+          </p>
         </div>
-      </div>
-
-      <div className="create-link-actions">
-        <Link to="/dashboard">Cancel</Link>
-        <button className="create-bitly-btn" type="submit" disabled={submitting}>
-          {submitting ? 'Creating…' : 'Create short link'}
-        </button>
-      </div>
-    </form>
+        <div className="draft-actions">
+          <Link to="/dashboard">Cancel</Link>
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Creating…' : 'Create short link'} <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </div>
+      </form>
+      <LinkPreview destination={preview} />
+    </section>
   );
 }
 
@@ -110,43 +115,47 @@ function CreatedLink({ link, onReset }) {
   };
 
   return (
-    <section className="create-link-card">
-      <div className="create-link-heading" role="status">
-        <span className="create-link-icon ready" aria-hidden="true">✓</span>
-        <h1>Your short link is ready</h1>
-      </div>
-      <div>
-        <label className="url-input-label" htmlFor="short-link">Short link</label>
-        <div className="create-link-output">
-          <input ref={shortLinkRef} className="url-input" id="short-link" value={link.shortUrl}
-            readOnly onFocus={(event) => event.target.select()} />
-          <button className="create-bitly-btn" type="button" onClick={copyLink}
-            disabled={copyStatus === 'copying'} aria-live="polite">
-            {copyStatus === 'copying' ? 'Copying…' : copyStatus === 'copied' ? 'Copied!' : 'Copy link'}
-          </button>
+    <section className="draft-card">
+      <div className="draft-success">
+        <h1 role="status"><CircleCheck aria-hidden="true" />Your short link is ready</h1>
+        <div>
+          <label htmlFor="short-link">Short link</label>
+          <div className="draft-output">
+            <input ref={shortLinkRef} id="short-link" value={link.shortUrl}
+              readOnly onFocus={event => event.target.select()} onClick={event => event.target.select()} />
+            <button type="button" onClick={copyLink} disabled={copyStatus === 'copying'} aria-live="polite">
+              {copyStatus === 'copied' ? <Check size={17} /> : <Copy size={17} />}
+              {copyStatus === 'copying' ? 'Copying…' : copyStatus === 'copied' ? 'Copied!' : 'Copy link'}
+            </button>
+          </div>
+          {copyStatus === 'failed' && <p role="alert">Could not copy automatically. Copy the selected link manually.</p>}
+          <a href={link.shortUrl} target="_blank" rel="noopener noreferrer">
+            Open short link <ArrowUpRight aria-hidden="true" size={16} />
+          </a>
         </div>
-        {copyStatus === 'failed' && (
-          <p role="alert" className="create-link-error">Could not copy automatically. Copy the selected link manually.</p>
-        )}
-        <a href={link.shortUrl} target="_blank" rel="noopener noreferrer">Open short link ↗</a>
+        <div><strong>Destination URL</strong><p>{link.originalUrl}</p></div>
+        <div className="draft-actions">
+          <Link to="/history">View all links</Link>
+          <button type="button" onClick={onReset}><Plus size={18} />Create another</button>
+        </div>
       </div>
-      <div>
-        <span className="url-input-label">Destination URL</span>
-        <span className="create-link-destination">{link.originalUrl}</span>
-      </div>
-      <div className="create-link-actions">
-        <Link to="/history">View all links</Link>
-        <button className="create-link-secondary" type="button" onClick={onReset}>Create another</button>
-      </div>
+      <LinkPreview destination={link.originalUrl} url={link.shortUrl} />
     </section>
   );
 }
 
 export default function CreateUrl() {
+  const { state } = useLocation();
+  const [initialUrl, setInitialUrl] = useState(() => {
+    const candidate = state?.pendingUrl;
+    return typeof candidate === 'string' && /^https?:\/\//i.test(candidate) && URL.canParse(candidate)
+      ? candidate : '';
+  });
   const [link, setLink] = useState(null);
   const inputRef = useRef(null);
 
   const startNew = () => {
+    setInitialUrl('');
     setLink(null);
     inputRef.current?.focus();
   };
@@ -154,11 +163,11 @@ export default function CreateUrl() {
   return (
     <Layout onCreateNew={startNew}>
       <div className="create-link-page">
-        <Link to="/history" className="create-link-back">← All links</Link>
+        <Link to="/history" className="create-link-back"><ArrowLeft size={16} /> All links</Link>
         {link ? (
           <CreatedLink link={link} onReset={startNew} />
         ) : (
-          <CreateForm inputRef={inputRef} onCreated={setLink} />
+          <CreateForm initialUrl={initialUrl} inputRef={inputRef} onCreated={setLink} />
         )}
       </div>
     </Layout>

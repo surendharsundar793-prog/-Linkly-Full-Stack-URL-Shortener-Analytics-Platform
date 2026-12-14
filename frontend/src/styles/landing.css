@@ -2,10 +2,9 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f8fafc;
-  color: #0f172a;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  overflow-x: hidden;
+  background: var(--canvas);
+  color: var(--ink);
+
 }
 
 /* Header Navbar */
@@ -14,22 +13,14 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.2rem 5%;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 100;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.landing-logo {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: #0f172a;
-  text-decoration: none;
-  letter-spacing: -0.5px;
 }
 
 .landing-nav-actions {
@@ -39,7 +30,7 @@
 }
 
 .btn-signin {
-  color: #334155;
+  color: var(--secondary);
   text-decoration: none;
   font-weight: 600;
   padding: 0.5rem 1rem;
@@ -48,12 +39,12 @@
 }
 
 .btn-signin:hover {
-  color: #1a56db;
-  background: #f1f5f9;
+  color: var(--accent-ink);
+  background: var(--track);
 }
 
 .btn-signup {
-  background: #1a56db;
+  background: var(--primary);
   color: #ffffff;
   text-decoration: none;
   font-weight: 600;
@@ -63,7 +54,7 @@
 }
 
 .btn-signup:hover {
-  background: #1e40af;
+  background: var(--primary-hover);
 }
 
 /* Hero Section */
@@ -80,9 +71,9 @@
 }
 
 .landing-badge {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1a56db;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  color: var(--accent-ink);
   padding: 0.4rem 1rem;
   border-radius: 20px;
   font-size: 0.85rem;
@@ -91,20 +82,21 @@
 }
 
 .landing-title {
+  letter-spacing: -.05em;
   font-size: 3.4rem;
   font-weight: 800;
   line-height: 1.15;
   margin-bottom: 1.25rem;
-  color: #0f172a;
+  color: var(--ink);
 }
 
 .landing-title span {
-  color: #1a56db;
+  color: var(--accent-ink);
 }
 
 .landing-subtitle {
   font-size: 1.15rem;
-  color: #64748b;
+  color: var(--muted);
   max-width: 700px;
   margin-bottom: 2.5rem;
   line-height: 1.6;
@@ -114,10 +106,10 @@
 .landing-shortener-box {
   width: 100%;
   max-width: 760px;
-  background: #ffffff;
+  background: var(--surface);
   padding: 18px;
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
   margin-bottom: 1.2rem;
 }
@@ -132,25 +124,25 @@
 .landing-input {
   flex: 1 1 100%;
   width: 100%;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  background: var(--canvas);
+  border: 1px solid var(--field-border);
   padding: 1.1rem 1.4rem;
   border-radius: 10px;
   font-size: 1.05rem;
-  color: #0f172a;
+  color: var(--ink);
   outline: none;
   transition: all 0.2s;
 }
 
 .landing-input:focus {
-  border-color: #1a56db;
-  background: #ffffff;
+  border-color: var(--accent-ink);
+  background: var(--surface);
   box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.15);
 }
 
 .landing-btn-shorten {
   flex: 0 0 auto;
-  background: #1a56db;
+  background: var(--primary);
   color: #ffffff;
   border: none;
   padding: 1.1rem 1.8rem;
@@ -163,12 +155,12 @@
 }
 
 .landing-btn-shorten:hover {
-  background: #1e40af;
+  background: var(--primary-hover);
 }
 
 .landing-notice {
   font-size: 0.9rem;
-  color: #64748b;
+  color: var(--muted);
 }
 
 /* Features Cards */
@@ -183,21 +175,21 @@
 }
 
 .feature-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 32px 28px;
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .feature-card:hover {
-  transform: translateY(-4px);
+
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.05);
-  border-color: #cbd5e1;
+  border-color: var(--field-border);
 }
 
 .feature-icon {
-  font-size: 2.4rem;
+  color: var(--accent-ink);
   margin-bottom: 1.2rem;
 }
 
@@ -205,11 +197,11 @@
   font-size: 1.25rem;
   font-weight: 700;
   margin-bottom: 0.6rem;
-  color: #0f172a;
+  color: var(--ink);
 }
 
 .feature-card p {
-  color: #64748b;
+  color: var(--muted);
   font-size: 0.95rem;
   line-height: 1.6;
 }
@@ -225,11 +217,11 @@
   .landing-title {
     font-size: 2.3rem;
   }
-  
+
   .landing-form {
     flex-direction: column;
   }
-  
+
   .landing-btn-shorten {
     width: 100%;
   }
@@ -244,12 +236,12 @@
     padding: 1rem 4%;
   }
 
-  .landing-logo {
-    font-size: 1.2rem;
-  }
-
+  .landing-container .public-brand { font-size: 20px; gap: 4px; }
+  .public-brand img { width: 30px; height: 30px; }
+  .landing-nav-actions { gap: 4px; }
+  .landing-header { gap: 4px; }
   .btn-signin, .btn-signup {
-    padding: 0.45rem 0.8rem;
+    padding: 0.45rem 0.55rem;
     font-size: 0.9rem;
   }
 
@@ -268,10 +260,21 @@
 
   .landing-input {
     padding: 0.9rem 1.1rem;
-    font-size: 0.95rem;
+    font-size: 1rem;
   }
 
   .feature-card {
     padding: 24px 20px;
   }
+}
+
+.landing-nav-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.landing-input { min-width: 0; }
+.landing-badge { display: inline-flex; align-items: center; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .feature-card:hover { transform: translateY(-4px); }
+}
+@media (max-width: 360px) {
+  .landing-header { padding: 10px; }
+  .landing-nav-actions a { font-size: 13px; padding-inline: 7px; }
 }

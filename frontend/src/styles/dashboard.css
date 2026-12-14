@@ -1,156 +1,14 @@
-/* Existing form and section styles shared by the other signed-in pages. */
-.bitly-create-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 32px;
-  margin-bottom: 24px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-}
-
-.bitly-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.bitly-card-header h2 {
-  font-size: 20px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.domain-badge {
-  display: inline-block;
-  background-color: #f8fafc;
-  border: 1px solid #cbd5e1;
-  padding: 4px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #334155;
-  margin-bottom: 20px;
-}
-
-.url-input-label {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  color: #0f172a;
-  margin-bottom: 8px;
-}
-
-.url-input {
-  flex: 1;
-  min-width: 0;
-  padding: 12px 16px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 15px;
-  color: #0f172a;
-  outline: none;
-  transition: all 0.2s ease;
-}
-
-.url-input:focus {
-  border-color: #1a56db;
-  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.15);
-}
-
-.create-bitly-btn {
-  background-color: #1a56db;
-  color: #ffffff;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  white-space: nowrap;
-}
-
-.create-bitly-btn:hover:not(:disabled) {
-  background-color: #1e40af;
-}
-
-.create-bitly-btn:disabled {
-  background-color: #94a3b8;
-  cursor: not-allowed;
-}
-
-.table-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-  overflow: visible;
-}
-
-.table-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.table-header h2 {
-  font-size: 18px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.short-url-link {
-  font-size: 14px;
-  font-weight: 700;
-  color: #1a56db;
-  text-decoration: none;
-}
-
-.short-url-link:hover {
-  text-decoration: underline;
-}
-
-.copy-btn {
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  padding: 5px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.copy-btn:hover {
-  background-color: #e2e8f0;
-}
-
-/* Form Error & Empty State */
-.form-error {
-  color: #ef4444;
-  font-size: 13px;
-  margin-top: 8px;
-}
-
-.empty-state, .loading-state {
+.loading-state {
   text-align: center;
   padding: 40px 20px;
-  color: #64748b;
+  color: var(--muted);
 }
 
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #1a56db;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent-ink);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 0 auto 12px auto;
@@ -158,31 +16,6 @@
 
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-@media (max-width: 768px) {
-  .create-bitly-btn {
-    width: 100%;
-    text-align: center;
-  }
-
-  .bitly-card-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .table-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-/* Small Mobile Phones (max-width: 480px) */
-@media (max-width: 480px) {
-  .bitly-create-card, .table-card {
-    padding: 18px 14px;
-  }
-
 }
 
 .dashboard-overview {
@@ -221,7 +54,7 @@
 .quick-input, .quick-result .link-card-short-row {
   border-radius: 12px;
   padding: 6px 6px 6px 17px;
-  background: white;
+  background: var(--surface);
   color: var(--muted);
   box-shadow: 0 4px 14px #14216a20;
 }
@@ -326,8 +159,8 @@
   transform: translateY(-50%);
 }
 
-.link-summary > div:nth-child(2) span { background: #f2edff; color: #7947dc; }
-.link-summary > div:nth-child(3) span { background: #e1f8f3; color: #09866d; }
+.link-summary > div:nth-child(2) span { background: var(--violet-soft); color: var(--violet); }
+.link-summary > div:nth-child(3) span { background: var(--success-soft); color: var(--success); }
 
 .link-summary dd {
   font-size: 26px;
@@ -375,7 +208,7 @@
   border-radius: 14px;
   padding: 12px 20px;
   font-size: 14px;
-  color: #ad2828;
+  color: var(--danger);
   border: 1px solid var(--border);
 }
 
@@ -427,3 +260,6 @@
   .link-summary > div { padding: 12px 6px; }
   .link-summary dt { font-size: 11px; }
 }
+
+[data-theme="dark"] .quick-input button { background: var(--primary); }
+[data-theme="dark"] .quick-input button:hover { background: var(--primary-hover); }

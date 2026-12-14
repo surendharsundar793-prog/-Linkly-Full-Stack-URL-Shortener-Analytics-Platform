@@ -1,241 +1,256 @@
-/* Analytics Page Unified Light Theme & Responsive Styles */
-.analytics-container {
-  min-height: 100vh;
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+.performance-page {
+  container-type: inline-size;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
-.analytics-content {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 40px 24px;
-}
-
-.analytics-header-section {
-  margin-bottom: 28px;
-}
-
-.analytics-header-section h1 {
-  font-size: 28px;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 6px;
-}
-
-.analytics-header-section p {
-  color: #64748b;
-  font-size: 15px;
-}
-
-/* Stat Cards Grid */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 20px;
-  margin-bottom: 32px;
-}
-
-.stat-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-  border-color: #cbd5e1;
-}
-
-.stat-card-header {
+.performance-title, .ranking-title, .chart-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  gap: 12px;
 }
 
-.stat-title {
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.performance-title h1 {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -.04em;
 }
 
-.stat-icon {
-  font-size: 20px;
-  background-color: #eff6ff;
-  color: #1a56db;
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
+.performance-title span, .ranking-title > span {
   display: flex;
+  gap: 6px;
   align-items: center;
-  justify-content: center;
-  border: 1px solid #bfdbfe;
-}
-
-.stat-value {
-  font-size: 32px;
-  font-weight: 800;
-  color: #0f172a;
-  margin-bottom: 4px;
-}
-
-.stat-subtitle {
+  color: var(--secondary);
   font-size: 13px;
-  color: #64748b;
+}
+
+.engagement-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.chart-card, .report-message {
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 2px 5px #101b3304;
+}
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chart-heading { min-height: 36px; margin-bottom: 12px; }
+.chart-heading h2, .ranking-title h2, .report-message h2 {
+  font-size: 18px;
+  letter-spacing: -.025em;
+}
+
+.chart-heading [role="group"] {
+  display: flex;
+  padding: 3px;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.engagement-charts button, .ranking-title button {
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.chart-heading button {
+  color: var(--secondary);
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chart-heading button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent-ink);
+  box-shadow: 0 1px 4px #101b3326;
+}
+
+.chart-bars, .domain-legend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: -6px;
+}
+
+.chart-bars button, .domain-legend button {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1.05fr) minmax(48px, auto);
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px;
+  text-align: left;
+}
+
+.chart-bars .site-icon {
+  grid-area: auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.chart-bars .site-icon svg { width: 16px; height: 16px; }
+.chart-bars strong, .domain-legend strong { text-align: right; font-weight: 650; }
+.bar-label, .domain-legend button span:nth-child(2), .ranking-title button span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Top Performer Spotlight Card */
-.spotlight-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 28px;
-  margin-bottom: 32px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+.bar-track, .bar-track span {
+  display: block;
+  background: var(--accent-soft);
+  height: 9px;
+  border-radius: 5px;
 }
 
-.spotlight-header {
-  display: flex;
+.bar-track span { background: var(--accent); }
+.domain-chart {
+  display: grid;
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-
-.spotlight-badge {
-  background-color: #1a56db;
-  color: white;
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.spotlight-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.spotlight-body {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
   gap: 20px;
-}
-
-.spotlight-info {
   flex: 1;
-  min-width: 280px;
 }
 
-.spotlight-original {
-  color: #334155;
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 8px;
-  word-break: break-all;
-}
-
-.spotlight-stats {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.spotlight-clicks-count {
-  font-size: 24px;
-  font-weight: 800;
-  color: #1a56db;
-}
-
-/* Performance Progress Bar */
-.progress-bar-container {
+.domain-ring {
   width: 100%;
-  background-color: #f1f5f9;
-  height: 8px;
-  border-radius: 8px;
-  overflow: hidden;
-  margin-top: 8px;
+  max-width: 184px;
+  justify-self: center;
+  position: relative;
 }
 
-.progress-bar-fill {
-  background: linear-gradient(90deg, #1a56db 0%, #3b82f6 100%);
-  height: 100%;
-  border-radius: 8px;
-  transition: width 0.5s ease;
-}
-
-/* Analytics Table Section */
-.analytics-table-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-}
-
-.analytics-table-header {
+.domain-ring svg { display: block; width: 100%; }
+.domain-ring circle { cursor: pointer; }
+.domain-ring > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+
+.domain-ring strong { font-size: 25px; line-height: 1.1; color: var(--ink); }
+.domain-legend button {
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.domain-legend button span:first-child { width: 9px; height: 9px; border-radius: 50%; }
+.engagement-charts button:hover { background: var(--canvas); }
+:is(.chart-bars, .domain-legend) button[aria-pressed="true"], .ranking-title button {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+.ranking-title { margin: 26px 0 14px; min-height: 32px; flex-wrap: wrap; }
+.ranking-title button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 8px 12px;
+}
+
+.ranking-title button svg { flex-shrink: 0; }
+.report-message {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  margin-top: 20px;
+  padding-block: 48px;
   gap: 12px;
 }
 
-.analytics-table-header h2 {
-  font-size: 20px;
-  font-weight: 700;
-  color: #0f172a;
+.report-message svg { color: var(--accent); width: 32px; height: 32px; }
+.report-message p { color: var(--secondary); font-size: 14px; }
+.report-message :is(button, a) {
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  background: var(--primary);
+  color: white;
+  font-size: 14px;
+  padding: 12px 18px;
+  text-decoration: none;
 }
 
-/* Responsive adjustments for Tablets and Mobile Phones */
-@media (max-width: 1024px) {
-  .analytics-content {
-    padding: 24px 16px;
+.performance-page :is(button, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@container (max-width: 885px) {
+  .engagement-charts { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+
+@container (max-width: 510px) {
+  .performance-title h1 { font-size: 22px; }
+  .performance-title span { font-size: 12px; }
+  .chart-card { padding: 14px; }
+  .chart-heading h2, .ranking-title h2 { font-size: 16px; }
+  .chart-heading { min-height: 24px; margin-bottom: 8px; }
+  .chart-heading button { padding: 7px 9px; }
+  .chart-bars button {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    min-height: 50px;
+  }
+  .chart-bars .site-icon { grid-row: 1 / 3; }
+  .bar-track { grid-column: 2 / -1; grid-row: 2; }
+  .bar-track, .bar-track span { height: 6px; }
+  .domain-chart { gap: 12px; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .domain-ring strong { font-size: 20px; }
+  .domain-ring > div { font-size: 11px; }
+  .domain-legend button { font-size: 12px; gap: 6px; }
+  .ranking-title { margin-top: 18px; gap: 6px; }
+}
+
+@container (max-width: 328px) {
+  .performance-title h1 { font-size: 19px; }
+  .domain-chart { grid-template-columns: minmax(0, 1fr); }
+  .domain-ring { max-width: 150px; }
+}
+
+.ranking-title { scroll-margin-top: calc(var(--header-height) + 16px); }
+.report-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.jump-to-ranking { display: none; }
+@container (max-width: 885px) {
+  .jump-to-ranking {
+    display: block;
+    font-size: 14px;
+    color: var(--accent-ink);
+    padding: 12px 0 4px;
   }
 }
 
-@media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .spotlight-body {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .spotlight-info {
-    min-width: 100%;
-  }
-
-  .analytics-table-card {
-    padding: 16px;
-  }
-}
-
-@media (max-width: 480px) {
-  .stat-card {
-    padding: 18px;
-  }
-
-  .stat-value {
-    font-size: 26px;
-  }
+@media (max-width: 540px) {
+  .ranking-title { scroll-margin-top: 126px; }
+  .chart-heading button { min-height: 38px; }
+  .domain-legend button { min-height: 44px; }
 }

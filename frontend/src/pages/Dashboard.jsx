@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, ChartNoAxesColumn, CheckCircle2, Link2, Link2Off, MousePointerClick, Plus, SearchX,
+  ArrowRight, CheckCircle2, Link2, Link2Off, Plus, SearchX,
 } from 'lucide-react';
 import Layout from '../components/Layout';
+import LinkSummary from '../components/LinkSummary';
 import LinkList from '../components/LinkList';
 import CopyableShortLink from '../components/CopyableShortLink';
 import useSavedUrls from '../hooks/useSavedUrls';
@@ -80,26 +81,6 @@ function QuickCreate({ created, onCreated, onReset }) {
   );
 }
 
-function Summary({ urls, unavailable }) {
-  const clicks = urls.reduce((sum, link) => sum + (link.clickcount ?? 0), 0);
-  const average = urls.length ? clicks / urls.length : 0;
-  const stats = [
-    { label: 'Total links', value: urls.length, icon: Link2 },
-    { label: 'Total clicks', value: clicks, icon: MousePointerClick },
-    { label: 'Clicks per link', value: average, icon: ChartNoAxesColumn },
-  ];
-  return (
-    <dl className="link-summary" aria-label="All links">
-      {stats.map(({ label, value, icon: Icon }) => (
-        <div key={label}>
-          <dt><span><Icon aria-hidden="true" /></span>{label}</dt>
-          <dd>{unavailable ? '—' : value.toLocaleString('en-US', { maximumFractionDigits: 1 })}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export default function Dashboard() {
   const { urls, setUrls, loading, loadFailed, retry } = useSavedUrls();
   const [searchQuery, setSearchQuery] = useState('');
@@ -119,7 +100,7 @@ export default function Dashboard() {
       <div className="dashboard-overview">
         <QuickCreate created={urls.find(item => item.id === createdId)} onCreated={addLink}
           onReset={() => setCreatedId(null)} />
-        <Summary urls={urls} unavailable={loading || loadFailed} />
+        <LinkSummary urls={urls} unavailable={loading || loadFailed} />
         <section aria-labelledby="recent-heading">
           <div className="recent-heading">
             <h2 id="recent-heading">{searching ? 'Search results (' + matches.length + ')' : 'Recent links'}</h2>

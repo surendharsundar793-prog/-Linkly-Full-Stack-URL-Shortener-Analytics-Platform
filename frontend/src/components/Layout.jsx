@@ -5,6 +5,7 @@ import {
   PanelLeftOpen, Plus, Settings, X,
 } from 'lucide-react';
 import { AccountMenu, ActivityMenu, LinkSearch } from './HeaderControls';
+import { clearSession } from '../services/session';
 import IconButton from './IconButton';
 import '@fontsource-variable/inter';
 import '../styles/layout.css';
@@ -89,8 +90,8 @@ export default function Layout({ children, searchQuery = '', onSearchChange, onC
   };
 
   const onLogout = () => {
-    localStorage.clear();
-    navigate('/login');
+    clearSession();
+    navigate('/login', { replace: true });
   };
 
   return (

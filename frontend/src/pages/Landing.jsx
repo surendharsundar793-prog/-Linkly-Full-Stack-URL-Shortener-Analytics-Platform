@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ChartNoAxesColumn, Link2, MousePointerClick, SlidersHorizontal } from 'lucide-react';
+import { ThemeToggle } from '../components/ThemeControls';
 import '../styles/landing.css';
 
 const Landing = () => {
@@ -8,7 +10,6 @@ const Landing = () => {
 
   const handleShorten = (e) => {
     e.preventDefault();
-    // Redirect directly to signin/login option when user tries to generate a link
     navigate('/login', { state: { pendingUrl: inputUrl } });
   };
 
@@ -16,30 +17,26 @@ const Landing = () => {
     <div className="landing-container">
       {/* Header */}
       <header className="landing-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Link to="/" style={{ width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', overflow: 'hidden' }}>
-            <img src="/favicon.svg" alt="Linkly Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-          </Link>
-          <Link to="/" className="landing-logo">Linkly</Link>
-        </div>
+        <Link className="public-brand" to="/"><img src="/favicon.svg" alt="" />Linkly</Link>
         <div className="landing-nav-actions">
+          <ThemeToggle />
           <Link to="/login" className="btn-signin">
-            Sign In
+            Log in
           </Link>
           <Link to="/register" className="btn-signup">
-            Sign Up
+            Sign up
           </Link>
         </div>
       </header>
 
       {/* Main Hero Section */}
       <main className="landing-main">
-        <div className="landing-badge">⚡ Next-Gen Link Management</div>
+        <div className="landing-badge"><Link2 size={16} /> Link management</div>
         <h1 className="landing-title">
           Build stronger connections with every <span>short link</span>
         </h1>
         <p className="landing-subtitle">
-          Create sleek, branded, and highly secure short URLs in seconds. Track detailed analytics and manage all your links in one unified dashboard.
+          Shorten long URLs, organize your links and see which ones get the most clicks.
         </p>
 
         {/* Shortener Input Box */}
@@ -48,7 +45,7 @@ const Landing = () => {
             <input
               type="url"
               className="landing-input"
-              placeholder="Enter your Long URL (e.g. https://example.com/long-url)"
+              aria-label="Destination URL" placeholder="Paste a long URL" pattern="[Hh][Tt][Tt][Pp][Ss]?://.+" title="Start with https:// or http://"
               value={inputUrl}
               onChange={(e) => setInputUrl(e.target.value)}
               required
@@ -59,26 +56,26 @@ const Landing = () => {
           </form>
         </div>
         <p className="landing-notice">
-          🔒 Sign in or create a free account to instantly generate and track your short link.
+          Log in or create an account to finish shortening your link.
         </p>
       </main>
 
       {/* Features Cards */}
       <section className="landing-features">
         <div className="feature-card">
-          <div className="feature-icon">⚡</div>
-          <h3>Lightning Fast</h3>
-          <p>Redirect visitors instantly with clean root URLs and minimal latency across all devices.</p>
+          <div className="feature-icon"><MousePointerClick /></div>
+          <h3>Share in seconds</h3>
+          <p>Copy a short link and send it wherever you need it.</p>
         </div>
         <div className="feature-card">
-          <div className="feature-icon">🛡️</div>
-          <h3>Enterprise Security</h3>
-          <p>Full JWT authentication keeps your account links, data, and analytics strictly isolated and secure.</p>
+          <div className="feature-icon"><SlidersHorizontal /></div>
+          <h3>Organize your links</h3>
+          <p>Search by destination, filter by domain or copy several links at once.</p>
         </div>
         <div className="feature-card">
-          <div className="feature-icon">📊</div>
-          <h3>Detailed Analytics</h3>
-          <p>Monitor real-time click volumes, traffic share, and link popularity right from your dashboard.</p>
+          <div className="feature-icon"><ChartNoAxesColumn /></div>
+          <h3>Compare clicks</h3>
+          <p>See your top links and each domain’s share of all clicks.</p>
         </div>
       </section>
     </div>

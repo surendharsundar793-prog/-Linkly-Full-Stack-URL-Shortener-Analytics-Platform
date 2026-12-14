@@ -135,31 +135,22 @@ public class AuthController {
 
 	@PostMapping("/forgot-password")
 	public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-		Map<String, String> response = new HashMap<>();
-
-		Optional<User> userOpt = userRepository.findByEmail(request.getEmail());
-		if (userOpt.isEmpty()) {
-			response.put("message", "❌ If that email exists in our database, a password reset link has been sent.");
-			return ResponseEntity.status(HttpStatus.OK).body(response);
+		ResponseEntity<Map<String, String>> response = ResponseEntity.ok(Map.of(
+				"message", "If your email is registered, check your inbox for a password reset link."));
+		Optional<User> match = userRepository.findByEmail(request.getEmail());
+		if (match.isEmpty()) {
+			return response;
 		}
 
-		User user = userOpt.get();
+		User user = match.get();
 		String resetToken = UUID.randomUUID().toString();
 		user.setResetToken(resetToken);
 		user.setResetTokenExpiry(LocalDateTime.now().plusMinutes(5));
 		userRepository.save(user);
 
-		boolean emailSent = emailService.sendPasswordResetEmail(user.getEmail(), resetToken);
-		String resetUrl = emailService.getFrontendUrl() + "/reset-password?token=" + resetToken;
-
-		if (emailSent) {
-			response.put("message", "✅ We have sent a password reset link to " + user.getEmail() + ". Please check your inbox!");
-		} else {
-			response.put("message", "✅ Password reset link generated! You can immediately change your password by clicking the secure button below:");
-			response.put("resetUrl", resetUrl);
-			response.put("resetToken", resetToken);
-		}
-		return ResponseEntity.status(HttpStatus.OK).body(response);
+		// Recovery links must be delivered only to the registered mailbox.
+		emailService.sendPasswordResetEmail(user.getEmail(), resetToken);
+		return response;
 	}
 
 	@PostMapping("/reset-password")

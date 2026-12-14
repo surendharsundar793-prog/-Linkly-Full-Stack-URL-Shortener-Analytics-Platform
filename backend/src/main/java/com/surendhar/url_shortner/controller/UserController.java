@@ -2,6 +2,8 @@ package com.surendhar.url_shortner.controller;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -54,29 +56,39 @@ public class UserController {
 	}
 
 	@PutMapping("/profile")
-	public ResponseEntity<AuthResponse> updateProfile(@RequestBody UpdateProfileRequest request) {
+	public ResponseEntity<AuthResponse> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
 		User user = getAuthenticatedUser();
 		if (user == null) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
 					.body(new AuthResponse(null, null, null, null, null, "Unauthorized"));
 		}
 
-		if (request.getName() != null && !request.getName().trim().isEmpty()) {
-			user.setName(request.getName().trim());
+		String name = request.getName() == null ? user.getName() : request.getName().trim();
+		String email = request.getEmail() == null ? user.getEmail() : request.getEmail().trim();
+		boolean emailChanged = !email.equals(user.getEmail());
+		String password = request.getPassword();
+		if (name.isBlank() || email.isBlank()) {
+			return badRequest("Name and email are required.");
 		}
-
-		if (request.getEmail() != null && !request.getEmail().trim().isEmpty() && !request.getEmail().equals(user.getEmail())) {
-			if (userRepository.existsByEmail(request.getEmail().trim())) {
-				return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-						.body(new AuthResponse(null, null, null, null, null, "Email is already registered by another user!"));
+		if (emailChanged && userRepository.existsByEmail(email)) {
+			return badRequest("Email is already registered by another user.");
+		}
+		if (password != null) {
+			if (password.isBlank() || password.length() < 6) {
+				return badRequest("Choose a password with at least 6 characters.");
 			}
-			user.setEmail(request.getEmail().trim());
+			if (request.getCurrentPassword() == null
+					|| !passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+				return badRequest("Your current password is incorrect.");
+			}
+			user.setPassword(passwordEncoder.encode(password));
 		}
-
-		if (request.getPassword() != null && !request.getPassword().trim().isEmpty()) {
-			user.setPassword(passwordEncoder.encode(request.getPassword().trim()));
+		if (emailChanged || password != null) {
+			user.setResetToken(null);
+			user.setResetTokenExpiry(null);
 		}
-
+		user.setName(name);
+		user.setEmail(email);
 		userRepository.save(user);
 
 		UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
@@ -92,6 +104,10 @@ public class UserController {
 		);
 
 		return ResponseEntity.ok(response);
+	}
+
+	private ResponseEntity<AuthResponse> badRequest(String message) {
+		return ResponseEntity.badRequest().body(new AuthResponse(null, null, null, null, null, message));
 	}
 
 	@DeleteMapping("/profile")

@@ -32,9 +32,11 @@ public class User {
 	@Column(nullable = false)
 	private String role = "ROLE_USER";
 
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	@Column(name = "reset_token")
 	private String resetToken;
 
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	@Column(name = "reset_token_expiry")
 	private LocalDateTime resetTokenExpiry;
 

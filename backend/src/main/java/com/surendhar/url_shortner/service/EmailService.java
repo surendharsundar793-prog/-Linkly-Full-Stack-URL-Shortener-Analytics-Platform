@@ -1,16 +1,18 @@
 package com.surendhar.url_shortner.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
-// import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 @Service
 public class EmailService {
+	private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
 	@Autowired(required = false)
 	private JavaMailSender mailSender;
@@ -18,16 +20,11 @@ public class EmailService {
 	@Value("${APP_FRONTEND_URL:${app.frontend.url:https://linkly-app.vercel.app}}")
 	private String frontendUrl;
 
-	public String getFrontendUrl() {
-		return frontendUrl;
-	}
-
-	public boolean sendPasswordResetEmail(String toEmail, String resetToken) {
+	public void sendPasswordResetEmail(String toEmail, String resetToken) {
 		String resetUrl = frontendUrl + "/reset-password?token=" + resetToken;
 		if (mailSender == null) {
-			System.out.println("⚠️ [WARN] JavaMailSender is not configured. Cannot send real email to: " + toEmail);
-			System.out.println("🔗 [MOCK LINK] Reset Link: " + resetUrl);
-			return false;
+			log.warn("Password recovery email is unavailable. Configure SMTP.");
+			return;
 		}
 
 		try {
@@ -60,12 +57,8 @@ public class EmailService {
 
 			helper.setText(htmlContent, true);
 			mailSender.send(message);
-			System.out.println("✅ Password reset email successfully sent to: " + toEmail);
-			return true;
 		} catch (Exception e) {
-			System.err.println("⚠️ [DEV / FREE CLOUD MODE] Could not send real SMTP email (port 587 blocked on free cloud servers or timeout): " + e.getMessage());
-			System.out.println("🔗 [MOCK LINK] Reset Link: " + resetUrl);
-			return false;
+			log.warn("Password recovery email delivery failed ({})", e.getClass().getSimpleName());
 		}
 	}
 }
