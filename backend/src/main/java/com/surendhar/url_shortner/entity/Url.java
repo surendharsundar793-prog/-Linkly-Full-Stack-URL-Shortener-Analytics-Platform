@@ -1,9 +1,7 @@
 package com.surendhar.url_shortner.entity;
 
 import java.time.LocalDateTime;
-
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import java.time.ZoneId;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,10 +10,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+
 @Table(name = "urls")
 @Entity
 public class Url {
+	private static final ZoneId LINK_ZONE = ZoneId.of("Asia/Kolkata");
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -28,14 +31,29 @@ public class Url {
 	@Column(updatable = false)
 	private Long clickcount = 0L;
 	
-	@CreationTimestamp
+	@Column(updatable = false)
 	private LocalDateTime createdAt;
-	@UpdateTimestamp
 	private LocalDateTime updatedAt;
 
 	@ManyToOne
 	@JoinColumn(name = "user_id")
 	private User user;
+
+	// Native alias inserts and click updates bypass the JPA callbacks.
+	public static LocalDateTime currentTime() {
+		return LocalDateTime.now(LINK_ZONE);
+	}
+
+	@PrePersist
+	void onCreate() {
+		createdAt = currentTime();
+		updatedAt = createdAt;
+	}
+
+	@PreUpdate
+	void onUpdate() {
+		updatedAt = currentTime();
+	}
 
 	public Long getId() {
 		return id;

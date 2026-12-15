@@ -1,13 +1,18 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleCheck, Copy, Globe, Link2, Plus } from 'lucide-react';
+import QrCodeButton from '../components/QrCodeButton';
 import SiteIcon from '../components/SiteIcon';
 import Layout from '../components/Layout';
 import api from '../services/api';
+import { aliasProblem } from '../services/alias';
 import { destinationParts, linkBase, shortLinkUrl, validDestination } from '../services/links';
 import '../styles/createUrl.css';
 
-function LinkPreview({ destination, url }) {
+const displayBase = linkBase.replace(/^https?:\/\//, '');
+
+function LinkPreview({ destination, url, alias }) {
+  const short = url || (alias ? shortLinkUrl(alias) : linkBase + '/••••••');
   const { hostname, path } = destinationParts(destination);
   const label = destination ? hostname + path : 'Your website';
   return (
@@ -22,11 +27,13 @@ function LinkPreview({ destination, url }) {
           <Link2 aria-hidden="true" />
           <div>
             <span>Short URL</span>
-            <strong>{(url || linkBase).replace(/^https?:\/\//, '')}{!url && '/••••••'}</strong>
+            <strong title={short}>{short.replace(/^https?:\/\//, '')}</strong>
           </div>
         </div>
       </div>
-      <p>{url ? 'Opening the short link counts as a click.' : 'Linkly assigns the code when you create the link.'}</p>
+      <p>{url ? 'Opening the short link counts as a click.' : alias
+        ? 'Linkly checks availability when you create the link.'
+        : 'Leave the alias blank for an automatic short code.'}</p>
     </aside>
   );
 }
@@ -34,6 +41,13 @@ function LinkPreview({ destination, url }) {
 function CreateForm({ inputRef, onCreated, initialUrl }) {
   const [destination, setDestination] = useState(initialUrl);
   const [preview, setPreview] = useState(initialUrl);
+  const aliasRef = useRef(null);
+  const [draftAlias, setDraftAlias] = useState('');
+  const [conflict, setConflict] = useState('');
+  const [aliasTouched, setAliasTouched] = useState(false);
+  const alias = draftAlias.trim();
+  const problem = aliasProblem(alias);
+  const aliasError = conflict || (aliasTouched ? problem : '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -48,10 +62,18 @@ function CreateForm({ inputRef, onCreated, initialUrl }) {
       return;
     }
 
+    if (problem) {
+      setAliasTouched(true);
+      aliasRef.current.focus();
+      return;
+    }
+
     setSubmitting(true);
+    setConflict('');
     setError('');
     try {
-      const { data } = await api.post('/urls', { originalUrl });
+      const payload = alias ? { originalUrl, alias } : { originalUrl };
+      const { data } = await api.post('/urls', payload);
       const code = data?.data?.shortUrl;
       if (typeof code !== 'string' || !code.trim()) {
         setError('No short link was returned. Check your links before trying again.');
@@ -59,7 +81,13 @@ function CreateForm({ inputRef, onCreated, initialUrl }) {
       }
       onCreated({ originalUrl, shortUrl: shortLinkUrl(code) });
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not create the link. Check your connection and try again.');
+      if (alias && err.response?.status === 409) {
+        setConflict('That alias is taken. Choose another or leave it blank.');
+        aliasRef.current?.focus();
+        aliasRef.current?.select();
+      } else {
+        setError(err.response?.data?.message || 'Could not create the link. Check your connection and try again.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -87,6 +115,20 @@ function CreateForm({ inputRef, onCreated, initialUrl }) {
             {error || (preview ? <><CircleCheck size={16} />Valid URL format</> : 'Start the address with https:// or http://')}
           </p>
         </div>
+        <div className="draft-alias">
+          <label htmlFor="custom-alias">Custom alias <span>(optional)</span></label>
+          <div className="alias-input">
+            <span aria-hidden="true" title={displayBase}>{displayBase}/</span>
+            <input ref={aliasRef} id="custom-alias" name="alias" placeholder="myresume" value={draftAlias}
+              autoComplete="off" autoCapitalize="none" spellCheck={false} readOnly={submitting}
+              aria-invalid={!!aliasError} aria-describedby="alias-help"
+              onChange={event => { setDraftAlias(event.target.value); setConflict(''); }}
+              onBlur={() => setAliasTouched(true)} />
+          </div>
+          <p id="alias-help" role={aliasError ? 'alert' : undefined}>
+            {aliasError || '3–10 characters. Letters, numbers, hyphens and underscores. Case-sensitive.'}
+          </p>
+        </div>
         <div className="draft-actions">
           <Link to="/dashboard">Cancel</Link>
           <button type="submit" disabled={submitting}>
@@ -94,7 +136,7 @@ function CreateForm({ inputRef, onCreated, initialUrl }) {
           </button>
         </div>
       </form>
-      <LinkPreview destination={preview} />
+      <LinkPreview destination={preview} alias={problem || conflict ? '' : alias} />
     </section>
   );
 }
@@ -129,9 +171,12 @@ function CreatedLink({ link, onReset }) {
             </button>
           </div>
           {copyStatus === 'failed' && <p role="alert">Could not copy automatically. Copy the selected link manually.</p>}
-          <a href={link.shortUrl} target="_blank" rel="noopener noreferrer">
-            Open short link <ArrowUpRight aria-hidden="true" size={16} />
-          </a>
+          <div className="draft-share">
+            <a href={link.shortUrl} target="_blank" rel="noopener noreferrer">
+              Open short link <ArrowUpRight aria-hidden="true" size={16} />
+            </a>
+            <QrCodeButton url={link.shortUrl} />
+          </div>
         </div>
         <div><strong>Destination URL</strong><p>{link.originalUrl}</p></div>
         <div className="draft-actions">

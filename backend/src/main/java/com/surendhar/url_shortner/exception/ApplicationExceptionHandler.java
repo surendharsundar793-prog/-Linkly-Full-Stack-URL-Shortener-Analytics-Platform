@@ -10,6 +10,14 @@ import com.surendhar.url_shortner.responsestructure.UrlResponseStructure;
 
 @ControllerAdvice
 public class ApplicationExceptionHandler {
+	@ExceptionHandler(ShortCodeException.class)
+	public ResponseEntity<UrlResponseStructure<Void>> handleShortCode(ShortCodeException ex) {
+		UrlResponseStructure<Void> response = new UrlResponseStructure<>();
+		response.setStatusCode(ex.getStatus().value());
+		response.setMessage(ex.getMessage());
+		return ResponseEntity.status(ex.getStatus()).body(response);
+	}
+
 	@ExceptionHandler(UrlNotFoundException.class)
 	public ResponseEntity<UrlResponseStructure<Void>> handleUrlNotFound(UrlNotFoundException ex) {
 		UrlResponseStructure<Void> response = new UrlResponseStructure<>();

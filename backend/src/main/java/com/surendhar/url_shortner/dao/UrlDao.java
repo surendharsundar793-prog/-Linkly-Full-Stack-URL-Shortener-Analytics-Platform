@@ -1,7 +1,7 @@
 package com.surendhar.url_shortner.dao;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
@@ -54,17 +54,21 @@ public class UrlDao {
 		return "URL Deleted Successfully";
 	}
 	
-	public boolean existsByShortUrl(String shortUrl) {
-	    return ur.existsByShortUrl(shortUrl);
+	@Transactional
+	public Optional<Url> createIfAvailable(String code, String destination, User owner) {
+		if (ur.insertIfAvailable(code, destination, owner.getId(), Url.currentTime()) == 0) {
+			return Optional.empty();
+		}
+		return Optional.of(ur.findByShortUrl(code).orElseThrow());
 	}
-	
+
 	public Url getByShortUrl(String shortUrl) {
 		return ur.findByShortUrl(shortUrl).orElse(null);
 	}
 	
 	@Transactional
 	public Url redirectUrl(String shortUrl) {
-		if (ur.incrementClickCount(shortUrl, LocalDateTime.now()) == 0) {
+		if (ur.incrementClickCount(shortUrl, Url.currentTime()) == 0) {
 			throw new UrlNotFoundException("Short URL not found");
 		}
 		// The update holds the row lock until we have read the destination.

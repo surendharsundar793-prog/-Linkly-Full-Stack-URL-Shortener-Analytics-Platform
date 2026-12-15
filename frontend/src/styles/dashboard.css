@@ -263,3 +263,32 @@
 
 [data-theme="dark"] .quick-input button { background: var(--primary); }
 [data-theme="dark"] .quick-input button:hover { background: var(--primary-hover); }
+
+.quick-alias {
+  margin: 6px 0 -12px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 550;
+  color: white;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.quick-alias:hover { text-decoration: underline; text-underline-offset: 4px; }
+.quick-alias:disabled { cursor: wait; }
+
+.quick-result .qr-trigger {
+  padding: 0 12px;
+  min-height: 44px;
+  color: white;
+  background: #152c851f;
+  border: 1px solid #ffffff80;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.quick-result .qr-trigger:hover { background: #152c8560; }
+@container (max-width: 420px) {
+  .quick-result { gap: 8px; }
+  .quick-result .qr-trigger, .quick-result .quick-reset { padding-inline: 8px; gap: 6px; }
+}

@@ -1,0 +1,74 @@
+.qr-dialog {
+  width: min(424px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 16px 24px 24px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 18px 64px #09173138;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.qr-dialog::backdrop { background: #09173180; }
+body:has(.qr-dialog[open]) { overflow: hidden; }
+.qr-dialog header, .qr-dialog button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qr-dialog header { margin-bottom: 14px; color: var(--accent-ink); }
+.qr-dialog h2 { color: var(--ink); font-size: 20px; letter-spacing: -.035em; }
+.qr-dialog button {
+  justify-content: center;
+  min-height: 44px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--secondary);
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.qr-dialog header button { width: 44px; margin: 0 -8px 0 auto; }
+.qr-dialog button:hover { background: var(--canvas); }
+.qr-preview {
+  display: grid;
+  place-items: center;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  padding: 18px;
+  border-radius: 15px;
+}
+.qr-preview svg {
+  display: block;
+  width: min(100%, 232px);
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #1424520c;
+}
+#qr-link { margin-top: 16px; color: var(--accent-ink); font-size: 16px; font-weight: 620; }
+.qr-note, .qr-dialog [role="alert"] {
+  color: var(--secondary);
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.qr-dialog [role="alert"] { color: var(--danger); }
+.qr-downloads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.qr-downloads button { border: 1px solid var(--field-border); color: var(--ink); }
+.qr-downloads button:first-child { background: var(--primary); color: white; border: none; }
+.qr-downloads button:first-child:hover { background: var(--primary-hover); }
+.qr-downloads button:disabled { opacity: .7; cursor: wait; }
+@media (max-width: 420px) {
+  .qr-dialog { padding: 10px 16px 16px; }
+  .qr-downloads { grid-template-columns: 1fr; gap: 8px; margin-top: 16px; }
+}
+@media (max-height: 540px) {
+  .qr-preview { padding: 8px; }
+  .qr-preview svg { width: min(100%, 180px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qr-dialog[open] { animation: enter-panel .18s ease-out; }
+}

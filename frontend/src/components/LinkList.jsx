@@ -4,14 +4,15 @@ import {
 } from 'lucide-react';
 import CopyableShortLink from './CopyableShortLink';
 import LinkDialog from './LinkDialog';
+import QrCodeButton from './QrCodeButton';
 import SiteIcon from './SiteIcon';
 import useLinkClipboard from '../hooks/useLinkClipboard';
-import { destinationParts } from '../services/links';
+import { destinationParts, shortLinkUrl } from '../services/links';
 import '../styles/linkList.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-function LinkActions({ openDialog, expanded, toggleDetails, onToggleHidden, hidden }) {
+function LinkActions({ shortUrl, openDialog, expanded, toggleDetails, onToggleHidden, hidden }) {
   const [open, setOpen] = useState(false);
   const [above, setAbove] = useState(false);
   const menu = useRef(null);
@@ -39,6 +40,7 @@ function LinkActions({ openDialog, expanded, toggleDetails, onToggleHidden, hidd
 
   return (
     <div className="link-card-actions">
+      <QrCodeButton url={shortLinkUrl(shortUrl)} iconOnly />
       <button type="button" title="Share link" aria-label="Share link" onClick={() => openDialog('share')}>
         <Share2 />
       </button>
@@ -98,7 +100,7 @@ function LinkCard({ link, clipboard, openDialog, onToggleHidden, hidden, showCre
         <span><ChartNoAxesColumn size={16} aria-hidden="true" />{clicks.toLocaleString('en-US')} {clicks === 1 ? 'click' : 'clicks'}</span>
         {!Number.isNaN(created.getTime()) && <time dateTime={link.createdAt}>{dateFormat.format(created)}</time>}
       </div>
-      <LinkActions openDialog={openDialog} expanded={expanded} toggleDetails={() => setExpanded(!expanded)}
+      <LinkActions shortUrl={link.shortUrl} openDialog={openDialog} expanded={expanded} toggleDetails={() => setExpanded(!expanded)}
         onToggleHidden={onToggleHidden && (() => onToggleHidden(link.id))} hidden={hidden} />
       {showCreator && creator && <div className="link-creator">Created by {creator}</div>}
       {expanded && (

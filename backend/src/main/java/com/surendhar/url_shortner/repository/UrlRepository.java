@@ -24,7 +24,16 @@ public interface UrlRepository extends JpaRepository<Url, Long> {
 			""")
 	int incrementClickCount(@Param("shortUrl") String shortUrl, @Param("updatedAt") LocalDateTime updatedAt);
 
-	boolean existsByShortUrl(String shorturl);
+	// Let PostgreSQL arbitrate simultaneous claims against the existing unique key.
+	@Modifying
+	@Query(value = """
+			insert into urls (short_url, original_url, user_id, clickcount, created_at, updated_at)
+			values (:code, :destination, :userId, 0, :now, :now)
+			on conflict (short_url) do nothing
+			""", nativeQuery = true)
+	int insertIfAvailable(@Param("code") String code, @Param("destination") String destination,
+			@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
 	List<Url> findByUser(User user);
 	Optional<Url> findByIdAndUser(Long id, User user);
 

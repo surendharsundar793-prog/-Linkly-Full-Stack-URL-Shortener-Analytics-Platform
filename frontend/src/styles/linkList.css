@@ -285,3 +285,16 @@ body:has(.link-dialog[open]) { overflow: hidden; }
 }
 
 [data-theme="dark"] .site-icon:has(svg) { background: #f3f6fc; }
+
+@container (max-width: 355px) {
+  .link-item-card {
+    grid-template-areas:
+      "icon title title title"
+      "icon short short short"
+      "meta meta meta meta"
+      "copy copy actions actions";
+  }
+  .link-card-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .link-card-actions { justify-self: end; }
+  button.link-card-copy-icon { justify-self: stretch; }
+}

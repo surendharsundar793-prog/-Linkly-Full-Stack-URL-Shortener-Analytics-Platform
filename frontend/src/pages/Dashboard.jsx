@@ -1,20 +1,22 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, CheckCircle2, Link2, Link2Off, Plus, SearchX,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import LinkSummary from '../components/LinkSummary';
 import LinkList from '../components/LinkList';
+import QrCodeButton from '../components/QrCodeButton';
 import CopyableShortLink from '../components/CopyableShortLink';
 import useSavedUrls from '../hooks/useSavedUrls';
 import useLinkClipboard from '../hooks/useLinkClipboard';
 import api from '../services/api';
-import { matchesLink, newestFirst, validDestination } from '../services/links';
+import { matchesLink, newestFirst, shortLinkUrl, validDestination } from '../services/links';
 import '../styles/dashboard.css';
 
 function QuickCreate({ created, onCreated, onReset }) {
   const input = useRef(null);
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const clipboard = useLinkClipboard();
@@ -53,6 +55,7 @@ function QuickCreate({ created, onCreated, onReset }) {
           <h1 role="status"><CheckCircle2 aria-hidden="true" />Link created</h1>
           <div className="quick-result">
             <CopyableShortLink shortUrl={created.shortUrl} clipboard={clipboard} />
+            <QrCodeButton url={shortLinkUrl(created.shortUrl)} />
             <button type="button" className="quick-reset" onClick={() => {
               onReset();
               requestAnimationFrame(() => input.current?.focus());
@@ -75,6 +78,10 @@ function QuickCreate({ created, onCreated, onReset }) {
             </button>
           </div>
           {error && <p role="alert" id="quick-error">{error}</p>}
+          <button type="button" className="quick-alias" disabled={busy}
+            onClick={() => navigate('/createurl', { state: { pendingUrl: input.current.value.trim() } })}>
+            Choose a custom alias <ArrowRight size={15} aria-hidden="true" />
+          </button>
         </form>
       )}
     </section>
